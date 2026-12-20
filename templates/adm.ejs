@@ -1,0 +1,1375 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Administração | Fênix Dança</title>
+    <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('fenix-theme');
+        if (!t && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+          t = 'dark';
+        }
+        if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+      } catch (e) {}
+    })();
+    </script>
+    <link rel="stylesheet" href="/assets/fonts/fonts.css?v=1">
+    <link rel="stylesheet" href="/theme.css?v=4">
+    <link rel="stylesheet" href="/adm.css?v=painel-fenix">
+    <link rel="icon" href="/assets/marca/fenix-new.png" type="image/png">
+    <link rel="stylesheet" href="/fenix-app.css?v=6">
+  <link rel="stylesheet" href="/fenix-controls.css?v=1">
+  <%- include('partials/scrollbars') %>
+  <link rel="stylesheet" href="/cinematic-backdrop.css?v=4">
+</head>
+<body class="admin-body admin-dashboard-body cinematic-backdrop">
+  <%- include('partials/cinematic-wordmark', { positionClass: 'admin-backdrop-signature' }) %>
+    <%
+        const totalTurmas = turmas.length;
+        const totalTeachers = teachers.length;
+        const totalCandidates = allCandidates.length;
+        const totalActiveSessions = activeSessions.length;
+        const totalHistory = typeof history !== 'undefined' && history ? history.length : 0;
+        const evaluatorsOnline = activeStatus && typeof activeStatus.activeCount !== 'undefined' ? activeStatus.activeCount : 0;
+        const latestActiveSession = activeSessions && activeSessions.length ? activeSessions[0] : null;
+    %>
+
+    <div class="admin-app">
+        <aside class="admin-sidebar" id="adminSidebar" aria-label="Navegação administrativa">
+            <a href="#dashboard" class="brand-lockup">
+                <img src="/assets/marca/fenix-app.png?v=2" alt="Fênix Dança">
+                <span>
+                    <strong>Fênix Dança</strong>
+                    <small>Secretaria</small>
+                </span>
+            </a>
+
+            <nav class="sidebar-nav">
+                <a href="#dashboard" data-tab="dashboard" class="is-active"><span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1v-9.5z"/></svg></span>Home</a>
+                <a href="#audicao" data-tab="audicao"><span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 5v2M12 17v2M5 12H3M21 12h-2M6.5 6.5l1.4 1.4M16.1 16.1l1.4 1.4M6.5 17.5l1.4-1.4M16.1 7.9l1.4-1.4"/></svg></span>Audição</a>
+                <a href="#alunos" data-tab="alunos"><span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="3"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a3 3 0 0 1 0 5.74"/></svg></span>Alunos</a>
+                <a href="#professores" data-tab="professores"><span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4z"/><path d="M4 20a8 8 0 0 1 16 0M18 8v4M20 10h-4"/></svg></span>Professores</a>
+                <a href="#turmas" data-tab="turmas"><span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M3 10h18M8 4v14"/></svg></span>Turmas</a>
+                <a href="#historico" data-tab="historico"><span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H7a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 13h6M9 17h4"/></svg></span>Histórico</a>
+            </nav>
+
+            <% if (typeof webauthn !== 'undefined' && webauthn.enabled) { %>
+            <button type="button" class="sidebar-bio-link" id="adminBioLink" style="display:none">Biometria deste aparelho</button>
+            <% } %>
+            <div class="sidebar-status">
+                <span class="status-dot <%= totalActiveSessions ? 'online' : '' %>"></span>
+                <div>
+                    <strong><%= totalActiveSessions ? 'Audição ao vivo' : 'Sem sessão ativa' %></strong>
+                    <small><%= totalActiveSessions %> sessão(ões) em andamento</small>
+                </div>
+            </div>
+        </aside>
+        <div class="sidebar-backdrop" id="adminSidebarBackdrop" hidden></div>
+
+        <main class="admin-main">
+            <header class="admin-topbar">
+                <button type="button"
+                        class="sidebar-toggle"
+                        id="adminSidebarToggle"
+                        aria-label="Abrir menu"
+                        aria-expanded="false"
+                        aria-controls="adminSidebar">
+                    <span></span><span></span><span></span>
+                </button>
+                <div>
+                    <p class="breadcrumb">Secretaria Administrativa</p>
+                    <h1 id="adminPageTitle">Painel Geral</h1>
+                </div>
+
+                <label class="global-search" aria-label="Busca administrativa">
+                    <span>⌕</span>
+                    <input id="adminSearch" type="search" placeholder="Buscar aluno, turma ou professor...">
+                </label>
+
+                <div class="topbar-actions">
+                    <a href="/" class="ghost-link nav-action back">Início</a>
+                    <form action="/admin/logout" method="POST" style="display:inline;">
+                        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                        <button type="submit" class="danger nav-action exit fenix-logout"><span>Sair</span></button>
+                    </form>
+                </div>
+            </header>
+
+            <% if (typeof adminAuthMode !== 'undefined' && adminAuthMode === 'emergency') { %>
+                <div class="admin-emergency-banner" role="status">
+                    Sessão de emergência · expira em até 6 h ou ao sair
+                    <% if (adminEmergencyUntil) { %>
+                        <span>Até <%= new Date(adminEmergencyUntil).toLocaleString('pt-BR', { hour: '2-digit', minute: '2-digit' }) %></span>
+                    <% } %>
+                </div>
+            <% } %>
+
+            <% if (typeof message !== 'undefined' && message) { %>
+                <div id="toast-data"
+                     data-message="<%= message.text %>"
+                     data-type="<%= message.type === 'success' ? 'success' : 'error' %>"
+                     style="display:none"></div>
+                <script>
+                    document.addEventListener('DOMContentLoaded', () => {
+                        const dataEl = document.getElementById('toast-data');
+                        if (window.showToast && dataEl) {
+                            showToast(dataEl.dataset.message, dataEl.dataset.type);
+                        }
+                    });
+                </script>
+            <% } %>
+
+            <div class="tab-panel is-active" data-tab-panel="dashboard" id="dashboard">
+                <section class="kpi-grid" aria-label="Resumo do sistema">
+                    <article class="kpi-card" onclick="window.location.hash='#turmas'" style="cursor:pointer;">
+                        <span class="kpi-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M3 10h18M8 4v14"/></svg></span>
+                        <strong><%= totalTurmas %></strong>
+                        <small>Turmas</small>
+                    </article>
+                    <article class="kpi-card" onclick="window.location.hash='#alunos'" style="cursor:pointer;">
+                        <span class="kpi-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="7" r="3"/><path d="M3 21v-2a6 6 0 0 1 12 0v2M16 11a3 3 0 1 0 0-6M18 13a4 4 0 0 1 3 4v4"/></svg></span>
+                        <strong><%= totalCandidates %></strong>
+                        <small>Alunos</small>
+                    </article>
+                    <article class="kpi-card" onclick="window.location.hash='#professores'" style="cursor:pointer;">
+                        <span class="kpi-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="7" r="3"/><path d="M4 21a8 8 0 0 1 16 0M18 8v4M20 10h-4"/></svg></span>
+                        <strong><%= totalTeachers %></strong>
+                        <small>Professores</small>
+                    </article>
+                    <article class="kpi-card live <%= totalActiveSessions > 0 ? 'alert' : '' %>" onclick="window.location.hash='#audicao'" style="cursor:pointer;">
+                        <span class="kpi-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 3 9 17H3L12 3z"/><path d="M12 9v5M12 17h.01"/></svg></span>
+                        <strong><%= totalActiveSessions %></strong>
+                        <small>Sessões ativas</small>
+                    </article>
+                </section>
+
+                <section class="dashboard-grid">
+                    <article class="panel quick-panel" style="grid-column: 1 / -1;">
+                        <div class="section-heading">
+                            <div>
+                                <p class="eyebrow">Atalho</p>
+                                <h2>Ações rápidas</h2>
+                            </div>
+                        </div>
+                        <div class="quick-actions">
+                            <a href="#turmas" data-tab="turmas" class="quick-action">Nova turma</a>
+                            <a href="#professores" data-tab="professores" class="quick-action">Novo professor</a>
+                            <a href="#alunos" data-tab="alunos" class="quick-action">Novo aluno</a>
+                            <a href="#audicao" data-tab="audicao" class="quick-action">Gerar PIN</a>
+                        </div>
+                        <div class="activity-feed">
+                            <h3>Estado atual</h3>
+                            <p><strong><%= evaluatorsOnline %></strong> avaliador(es) online agora.</p>
+                            <p><strong><%= totalHistory %></strong> histórico(s) oficial(is) arquivado(s).</p>
+                            <% activeSessions.forEach(session => { %>
+                                <a href="/results?turmaId=<%= session.turma_id %>">Painel ao vivo: <%= session.turma_name %></a>
+                            <% }) %>
+                        </div>
+                    </article>
+                </section>
+            </div>
+
+            <section class="tab-panel panel admin-module" data-tab-panel="audicao" id="audicao" hidden>
+                <div class="section-heading">
+                    <div>
+                        <p class="eyebrow">Audição</p>
+                        <h2>Gerenciar sessões e PIN</h2>
+                        <p class="panel-copy">Gere PINs para liberar a avaliação para os professores ou encerre sessões em andamento.</p>
+                    </div>
+                </div>
+
+                <div class="audicao-layout">
+                    <!-- COLUNA ESQUERDA: card do PIN -->
+                    <article class="live-session-card">
+                        <div class="section-heading light">
+                            <span class="live-pulse"></span>
+                            <div>
+                                <p class="eyebrow">Audição</p>
+                                <h2><%= latestActiveSession ? 'Audição em andamento' : 'Nenhuma audição ativa' %></h2>
+                            </div>
+                        </div>
+
+                        <% if (latestActiveSession) { %>
+                            <div class="pin-hero">
+                                <span>PIN</span>
+                                <strong id="activePin"><%= latestActiveSession.code || sessionCode %></strong>
+                                <small><%= latestActiveSession.turma_name || currentTurmaName %></small>
+                            </div>
+                            <div class="hero-actions">
+                                <button type="button" class="btn-light btn-copy-pin" data-copy-pin="<%= latestActiveSession.code || sessionCode %>">Copiar PIN</button>
+                                <a href="/results?turmaId=<%= latestActiveSession.turma_id || currentTurmaId %>" class="btn-light">Ver ao vivo</a>
+                            </div>
+                        <% } else { %>
+                            <p class="light-copy">Gere um PIN para liberar a avaliação da turma aos professores.</p>
+                        <% } %>
+
+                        <form action="/admin/generate-code" method="POST" class="session-form compact-form">
+                            <label>
+                                Turma da sessão
+                                <select name="turmaId" required>
+                                    <option value="">Selecione uma turma...</option>
+                                    <% turmas.forEach(t => { %>
+                                        <option value="<%= t.id %>"><%= t.name %> (Prof. <%= t.teacher_name %>)</option>
+                                    <% }) %>
+                                </select>
+                            </label>
+                            <button type="submit">Gerar PIN</button>
+                        </form>
+
+                        <% if (latestActiveSession) { %>
+                            <form action="/admin/end-session" method="POST" class="end-session-form">
+                                <button type="submit" class="danger">Encerrar sessão atual</button>
+                            </form>
+                        <% } %>
+                    </article>
+
+                    <!-- COLUNA DIREITA: fechar semestre -->
+                    <aside class="close-semester-card">
+                        <p class="eyebrow">Encerramento</p>
+                        <h3>Fechar semestre</h3>
+                        <p>
+                            Terminou a audição desta turma? Feche o semestre para
+                            <strong>arquivar os resultados</strong> no histórico e
+                            <strong>reiniciar chamadas e percentuais</strong> de presença.
+                        </p>
+
+                        <% if (totalActiveSessions > 0) { %>
+                            <button type="button" class="btn-close-semester" id="btnOpenCloseSemesterAudicao">
+                                Fechar semestre
+                            </button>
+                            <p class="hint-mini">Turmas ativas serão listadas na confirmação.</p>
+                        <% } else { %>
+                            <button type="button" class="btn-close-semester is-disabled" disabled>
+                                Fechar semestre
+                            </button>
+                            <p class="hint-mini">Disponível somente com audição ativa.</p>
+                        <% } %>
+                    </aside>
+                </div>
+            </section>
+
+            <section class="tab-panel panel admin-module" data-tab-panel="alunos" id="alunos" hidden>
+                <div class="section-heading">
+                    <div>
+                        <p class="eyebrow">Alunos</p>
+                        <h2>Gerenciar alunos por turma</h2>
+                        <p class="panel-copy"><%= totalCandidates %> aluno(s) cadastrados em <%= totalTurmas %> turma(s).</p>
+                    </div>
+                </div>
+
+                <form action="/admin/candidate/add" method="POST" class="candidate-form form-card">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <label>
+                        Nome completo
+                        <input type="text" name="name" required placeholder="Nome do aluno">
+                    </label>
+                    <label>
+                        Gênero
+                        <select name="gender" required>
+                            <option value="male">Cavalheiro</option>
+                            <option value="female">Dama</option>
+                        </select>
+                    </label>
+                    <label>
+                        Status inicial
+                        <input type="text" name="status" value="Bolsista" placeholder="Bolsista">
+                    </label>
+                    <label>
+                        Turma
+                        <select name="turmaId" required>
+                            <option value="">Selecione uma turma...</option>
+                            <% turmas.forEach(t => { %>
+                                <option value="<%= t.id %>"><%= t.name %></option>
+                            <% }) %>
+                        </select>
+                    </label>
+                    <button type="submit">Adicionar aluno</button>
+                </form>
+
+                <form action="/admin/candidate/bulk/preview" method="POST" class="form-card bulk-candidates">
+                    <h3>Cadastro em lote</h3>
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <fieldset>
+                    <label>
+                        Turma
+                        <select name="turmaId" required>
+                            <option value="">Selecione uma turma...</option>
+                            <% turmas.forEach(t => { %>
+                                <option value="<%= t.id %>"><%= t.name %></option>
+                            <% }) %>
+                        </select>
+                    </label>
+                    <label>
+                        Gênero padrão
+                        <select name="gender">
+                            <option value="female">Dama</option>
+                            <option value="male">Cavalheiro</option>
+                        </select>
+                    </label>
+                    <label>
+                        Status
+                        <select name="status">
+                            <option value="Bolsista">Bolsista</option>
+                            <option value="Auxiliar">Auxiliar</option>
+                        </select>
+                    </label>
+                    <label>
+                        Lista de nomes
+                        <textarea name="names" rows="7" required aria-describedby="bulk-name-hint" placeholder="Maria Silva&#10;M João Santos&#10;F Ana Costa"></textarea>
+                    </label>
+                    <p class="panel-copy bulk-name-hint" id="bulk-name-hint">Um nome por linha. Use M ou F antes do nome para indicar Cavalheiro ou Dama.</p>
+                    <button type="submit">Revisar lista</button>
+                    </fieldset>
+                    <p class="bulk-feedback" role="status"></p>
+                    <section class="bulk-preview" data-bulk-preview hidden aria-labelledby="bulk-preview-heading">
+                        <h4 id="bulk-preview-heading" tabindex="-1">Prévia do cadastro</h4>
+                        <p data-bulk-summary></p>
+                        <ul aria-label="Nomes na prévia"></ul>
+                        <button type="submit">Confirmar cadastro</button>
+                    </section>
+                </form>
+
+                <% if (turmas.length === 0) { %>
+                    <div class="empty-state">
+                        <strong>Ainda não há turmas</strong>
+                        <span>Crie a primeira em “Nova turma”.</span>
+                    </div>
+                <% } else { %>
+                    <div class="turmas-grid searchable-group">
+                        <% turmas.forEach(t => {
+                            const alunosCount = allCandidates.filter(c => c.turma_id === t.id).length;
+                        %>
+                            <article class="turma-card searchable-card" data-search="<%= `${t.name} ${t.teacher_name || ''}`.toLowerCase() %>">
+                                <div class="card-topline">
+                                    <span>Turma</span>
+                                    <strong class="turma-count" data-count><%= alunosCount %> aluno<%= alunosCount !== 1 ? 's' : '' %></strong>
+                                </div>
+                                <h3><%= t.name %></h3>
+                                <p>Responsável: <%= t.teacher_name || 'Não definido' %></p>
+                                <button type="button" class="ghost-link btn-ver-alunos"
+                                        data-turma-id="<%= t.id %>" data-turma-name="<%= t.name %>">
+                                    Ver alunos
+                                </button>
+                                <div class="alunos-lista-simples" id="lista-alunos-<%= t.id %>" hidden>
+                                    <div class="lista-loading skeleton-wrap">
+                                        <div class="skeleton skeleton-line medium"></div>
+                                        <div class="skeleton skeleton-line"></div>
+                                        <div class="skeleton skeleton-line short"></div>
+                                    </div>
+                                </div>
+                            </article>
+                        <% }) %>
+                    </div>
+                <% } %>
+            </section>
+
+            <section class="tab-panel panel admin-module" data-tab-panel="professores" id="professores" hidden>
+                <div class="section-heading">
+                    <div>
+                        <p class="eyebrow">Equipe</p>
+                        <h2>Gerenciar professores</h2>
+                        <p class="panel-copy"><%= totalTeachers %> professor(es) cadastrado(s).</p>
+                    </div>
+                </div>
+
+                <form action="/admin/faculty/register" method="POST" class="candidate-form form-card">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <label>
+                        Nome completo
+                        <input type="text" name="name" required placeholder="Nome do professor">
+                    </label>
+                    <label>
+                        E-mail (opcional)
+                        <input type="email" name="email" maxlength="254" placeholder="professor@exemplo.com" autocomplete="email">
+                    </label>
+                    <p class="field-hint">O cadastro gera uma credencial individual e temporária para o professor criar a senha pessoal.</p>
+                    <button type="submit">Adicionar professor</button>
+                </form>
+
+                <div class="person-grid searchable-group">
+                    <% teachers.forEach(t => { %>
+                        <article class="person-card searchable-card" data-search="<%= t.name.toLowerCase() %>">
+                            <div>
+                                <span class="avatar-chip"><% if (t.photo_updated_at) { %><img src="/teacher/foto/<%= t.id %>?v=<%= encodeURIComponent(t.photo_updated_at) %>" alt=""><% } else { %><%= t.name.charAt(0).toUpperCase() %><% } %></span>
+                                <h3><%= t.name %></h3>
+                                <p>Professor avaliador</p>
+                                <p><%= t.email || 'E-mail não informado' %></p>
+                                <% if (t.deactivated_at) { %><p class="pending-note">Acesso desativado</p><% } else if (Number(t.must_change_password) === 1) { %><p class="pending-note">Primeiro acesso pendente</p><% } %>
+                            </div>
+                            <% if (t.deactivated_at || t.has_temporary_access) { %>
+                                <form action="/admin/teacher/temporary-access" method="POST" class="js-confirm-form"
+                                      data-confirm-message="Gerar um novo acesso temporário para <%= t.name %>?">
+                                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                                    <input type="hidden" name="teacherId" value="<%= t.id %>">
+                                    <button type="submit" class="ghost-link"><%= t.deactivated_at ? 'Reativar e gerar acesso' : 'Gerar nova credencial' %></button>
+                                </form>
+                            <% } %>
+                            <% if (!t.deactivated_at) { %>
+                            <form action="/admin/teacher/update" method="POST" class="mini-form teacher-edit-form">
+                                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                                <input type="hidden" name="teacherId" value="<%= t.id %>">
+                                <label>
+                                    E-mail
+                                    <input type="email" name="email" value="<%= t.email || '' %>" required maxlength="254" autocomplete="email">
+                                </label>
+                                <label>
+                                    Nova senha (opcional)
+                                    <input type="password" name="password" placeholder="Vazio mantém a atual" autocomplete="new-password">
+                                </label>
+                                <button type="submit">Salvar dados</button>
+                            </form>
+                            <% if (Number(t.must_change_password) !== 1) { %>
+                                <button type="button" class="ghost-link" data-reset-teacher="<%= t.id %>" data-reset-name="<%= t.name %>">Gerar código de recuperação</button>
+                            <% } %>
+<% const passkeyCount = (typeof webauthnCounts !== 'undefined' && webauthnCounts && webauthnCounts[t.id]) || 0; %>
+                            <% if (passkeyCount > 0) { %>
+                                <button type="button" class="ghost-link" data-revoke-passkeys="<%= t.id %>" data-revoke-name="<%= t.name %>">
+                                    Revogar biometria (<%= passkeyCount %>)
+                                </button>
+                            <% } %>
+                            <form action="/admin/teacher/deactivate" method="POST" class="js-confirm-form"
+                                  data-confirm-title="Desativar acesso"
+                                  data-confirm-message="Desativar o acesso de <%= t.name %>? As avaliações e os vínculos com turmas serão preservados.">
+                                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                                <input type="hidden" name="teacherId" value="<%= t.id %>">
+                                <button type="submit" class="danger ghost-danger">Desativar acesso</button>
+                            </form>
+                            <% } %>
+                        </article>
+                    <% }) %>
+                </div>
+            </section>
+
+            <section class="tab-panel panel admin-module" data-tab-panel="turmas" id="turmas" hidden>
+                <div class="section-heading">
+                    <div>
+                        <p class="eyebrow">Turmas</p>
+                        <h2>Gerenciar turmas</h2>
+                        <p class="panel-copy"><%= totalTurmas %> turma(s) cadastrada(s).</p>
+                    </div>
+                </div>
+
+                <form action="/admin/turma/add" method="POST" class="candidate-form form-card">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <label>
+                        Nome da turma
+                        <input type="text" name="name" required placeholder="Ex: João Antônio 2024.1">
+                    </label>
+                    <label>
+                        Professor responsável
+                        <select name="teacherId" required>
+                            <option value="">Selecione...</option>
+                            <% teachers.filter(t => !t.deactivated_at).forEach(t => { %>
+                                <option value="<%= t.id %>"><%= t.name %></option>
+                            <% }) %>
+                        </select>
+                    </label>
+                    <label>
+                        Ritmos Avaliados
+                        <input type="text" name="ritmosAvaliados" placeholder="Ex: 1.Forró - 2.Bolero - 3.Zouk">
+                    </label>
+                    <button type="submit">Criar turma</button>
+                </form>
+
+                <div class="management-grid searchable-group">
+                    <% turmas.forEach(t => {
+                        const alunosCount = allCandidates.filter(c => c.turma_id === t.id).length;
+                    %>
+                        <article class="management-card searchable-card" data-search="<%= `${t.name} ${t.teacher_name || ''}`.toLowerCase() %>">
+                            <div class="card-topline">
+                                <span>Turma</span>
+                                <strong><%= alunosCount %> aluno<%= alunosCount !== 1 ? 's' : '' %></strong>
+                            </div>
+                            <h3><%= t.name %></h3>
+                            <p>Responsável: <%= t.teacher_name || 'Não definido' %></p>
+                            <div class="card-actions">
+                                <a href="/admin/turma/<%= t.id %>" class="ghost-link">Alunos</a>
+                                <button type="button" onclick="document.getElementById('assign-<%= t.id %>').showModal()" class="ghost-link">Vincular</button>
+                            </div>
+                                                        <form action="/admin/turma/delete" method="POST" class="js-confirm-form"
+                                                                    data-confirm-title="Excluir turma"
+                                                                    data-confirm-message="Excluir &quot;<%= t.name %>&quot;? <%= alunosCount %> aluno(s) serão desvinculado(s). Esta ação não pode ser desfeita.">
+                                                                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                                <input type="hidden" name="turmaId" value="<%= t.id %>">
+                                <button type="submit" class="danger ghost-danger full-width">Excluir turma</button>
+                            </form>
+                        </article>
+
+                        <dialog id="assign-<%= t.id %>">
+                            <h3>Vincular alunos à <%= t.name %></h3>
+                            <form action="/admin/turma/assign" method="POST">
+                                <input type="hidden" name="turmaId" value="<%= t.id %>">
+                                <div class="assign-list">
+                                    <% allCandidates.forEach(c => { %>
+                                        <label class="assign-option">
+                                            <input type="checkbox" name="candidates" value="<%= c.id %>" <%= c.turma_id == t.id ? 'checked' : '' %> class="assign-checkbox">
+                                            <span class="checkbox-visual" aria-hidden="true"></span>
+                                            <span><%= c.name %></span>
+                                        </label>
+                                    <% }) %>
+                                </div>
+                                <div class="modal-actions">
+                                    <button type="button" onclick="this.closest('dialog').close()" class="ghost-link">Cancelar</button>
+                                    <button type="submit">Salvar</button>
+                                </div>
+                            </form>
+                        </dialog>
+                    <% }) %>
+                </div>
+            </section>
+
+            <section class="tab-panel panel admin-module history-module" data-tab-panel="historico" id="historico" hidden>
+                <% function formatHistDate(value) {
+                    if (!value) return '';
+                    const date = new Date(value);
+                    if (Number.isNaN(date.getTime())) return String(value);
+                    return date.toLocaleString('pt-BR', {
+                        day: '2-digit',
+                        month: '2-digit',
+                        year: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                    });
+                } %>
+                <div class="section-heading">
+                    <div>
+                        <p class="eyebrow">Arquivo</p>
+                        <h2>Histórico oficial</h2>
+                        <p class="panel-copy">Últimas avaliações arquivadas. Exportações usam o snapshot congelado.</p>
+                    </div>
+                    <a href="/results/history" class="ghost-link">Ver histórico</a>
+                </div>
+
+                <% const historyList = (typeof history !== 'undefined' && history) ? history.slice(0, 8) : []; %>
+                <% if (historyList.length === 0) { %>
+                    <div class="empty-state">
+                        <strong>Nenhuma avaliação arquivada</strong>
+                        <span>Quando fechar um semestre, os resultados aparecem aqui.</span>
+                    </div>
+                <% } else { %>
+                    <div class="history-list">
+                        <% historyList.forEach(h => { %>
+                            <article class="history-row">
+                                <div>
+                                    <strong><%= h.title || h.turma_name || ('Evento #' + h.id) %></strong>
+                                    <small>
+                                        <%= formatHistDate(h.closed_at || h.created_at) %>
+                                        <% if (h.turma_name) { %> · <%= h.turma_name %><% } %>
+                                    </small>
+                                </div>
+                                <div class="history-actions">
+                                    <a class="ghost-link" href="/results/history/<%= h.id %>">Abrir</a>
+                                    <a class="ghost-link" href="/export_pdf/history/<%= h.id %>">PDF</a>
+                                    <a class="ghost-link" href="/export_excel/history/<%= h.id %>">Excel</a>
+                                </div>
+                            </article>
+                        <% }) %>
+                    </div>
+                <% } %>
+            </section>
+        </main>
+    </div>
+
+    <% if (totalActiveSessions > 0) { %>
+    <dialog id="closeSemesterModal" class="admin-modal">
+        <form method="POST" action="/admin/close-semester" id="closeSemesterForm">
+            <% activeSessions.forEach(session => { %>
+                <input type="hidden" name="turmaIds" value="<%= session.turma_id %>">
+            <% }) %>
+            <% if (typeof csrfToken !== 'undefined') { %>
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <% } %>
+
+            <div class="modal-header danger">
+                <h3>Fechar semestre</h3>
+                <button type="button" class="modal-close" data-close-modal aria-label="Fechar">×</button>
+            </div>
+
+            <div class="modal-body">
+                <p class="modal-lead">Esta ação é <strong>irreversível</strong> para o ciclo atual. Confira o que será feito:</p>
+
+                <ul class="modal-checklist">
+                    <li>Arquivar os resultados oficiais no <strong>histórico</strong></li>
+                    <li>Encerrar as sessões de audição ativas</li>
+                    <li>Reiniciar <strong>chamadas e percentuais de presença</strong> das turmas abaixo</li>
+                </ul>
+
+                <div class="modal-turmas">
+                    <span class="modal-label">Turmas que serão fechadas</span>
+                    <ul>
+                        <% activeSessions.forEach(session => { %>
+                            <li>
+                                <strong><%= session.turma_name %></strong>
+                                <span>PIN <%= session.code %></span>
+                            </li>
+                        <% }) %>
+                    </ul>
+                </div>
+
+                <p class="modal-warning">Só confirme se a audição realmente terminou e as notas já foram consolidadas.</p>
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn-cancel" data-close-modal>Cancelar</button>
+                <button type="submit" class="btn-danger-confirm">Confirmar fechamento</button>
+            </div>
+        </form>
+    </dialog>
+    <% } %>
+
+    <dialog id="confirmModal" class="admin-modal">
+        <form method="dialog" id="confirmModalForm">
+            <div class="modal-header danger">
+                <h3 id="confirmModalTitle">Confirmar ação</h3>
+            </div>
+            <p id="confirmModalMessage" class="modal-body-text"></p>
+            <div class="modal-actions">
+                <button type="button" class="ghost-link" id="confirmModalCancel">Cancelar</button>
+                <button type="submit" class="danger" id="confirmModalOk">Confirmar</button>
+            </div>
+        </form>
+    </dialog>
+
+    <% if (typeof webauthn !== 'undefined' && webauthn.enabled) { %>
+    <dialog id="adminBioModal" class="admin-modal">
+        <div class="modal-header">
+            <h3 id="adminBioTitle">Biometria</h3>
+        </div>
+        <p id="adminBioText" class="modal-body-text"></p>
+        <ul id="adminBioList" class="admin-bio-list"></ul>
+        <div class="modal-actions" id="adminBioActions"></div>
+        <button type="button" class="admin-bio-never" id="adminBioNever" style="display:none">Não perguntar mais neste aparelho</button>
+    </dialog>
+    <% } %>
+
+    <dialog id="resetCodeModal" class="admin-modal">
+        <div class="modal-header">
+            <h3>Código do professor</h3>
+        </div>
+        <p id="resetCodeTeacher" class="modal-body-text"></p>
+        <p class="pin-hero"><strong id="resetCodePin">-----</strong></p>
+        <p class="hint-mini">Válido por 30 minutos. Envie ao professor pelo WhatsApp ou pessoalmente.</p>
+        <div class="modal-actions">
+            <button type="button" id="resetCodeCopy">Copiar</button>
+            <button type="button" class="ghost-link" onclick="this.closest('dialog').close()">Fechar</button>
+        </div>
+    </dialog>
+
+    <% if (typeof webauthn !== 'undefined' && webauthn.enabled) { %>
+    <script src="/webauthn.js?v=3"></script>
+    <script>
+        // Biometria do admin: aviso único após entrar com a senha + gerenciamento discreto na barra lateral.
+        (function () {
+            var api = window.AvaliWebAuthn;
+            var admin = api && api.admin;
+            var modal = document.getElementById('adminBioModal');
+            var link = document.getElementById('adminBioLink');
+            if (!admin || !modal || !link) return;
+
+            var rpID = <%- safeJson(webauthn.rpID) %>;
+            if (!api.isUsableHere(rpID)) return;
+
+            var csrfInput = document.querySelector('input[name="_csrf"]');
+            var csrf = csrfInput ? csrfInput.value : '';
+            var titleEl = document.getElementById('adminBioTitle');
+            var textEl = document.getElementById('adminBioText');
+            var listEl = document.getElementById('adminBioList');
+            var actionsEl = document.getElementById('adminBioActions');
+            var neverEl = document.getElementById('adminBioNever');
+            var devices = [];
+            var max = 5;
+
+            function toast(message, type) {
+                if (window.showToast) showToast(message, type || 'info');
+            }
+
+            function formatDate(value) {
+                if (!value) return '';
+                var date = new Date(String(value).replace(' ', 'T') + 'Z');
+                return isNaN(date.getTime()) ? '' : date.toLocaleDateString('pt-BR');
+            }
+
+            function makeButton(label, className, handler) {
+                var button = document.createElement('button');
+                button.type = 'button';
+                if (className) button.className = className;
+                button.textContent = label;
+                button.addEventListener('click', handler);
+                return button;
+            }
+
+            function openModal() { if (!modal.open) modal.showModal(); }
+            function closeModal() { if (modal.open) modal.close(); }
+
+            function refresh() {
+                return admin.listDevices().then(function (data) {
+                    max = data.max || max;
+                    devices = data.credentials || [];
+                    // o servidor não tem mais nenhuma chave (ex.: senha do admin trocada): volta a usar só a senha
+                    if (!devices.length) admin.forget();
+                });
+            }
+
+            function activate(button) {
+                button.disabled = true;
+                button.textContent = 'Aguardando biometria...';
+                admin.register(csrf).then(function (list) {
+                    devices = list;
+                    closeModal();
+                    toast('Biometria ativada neste aparelho.', 'success');
+                }).catch(function (error) {
+                    button.disabled = false;
+                    button.textContent = 'Ativar biometria';
+                    if (error && error.name === 'InvalidStateError') {
+                        // A chave já existe neste aparelho, mas ele perdeu a lembrança dela: confirma a biometria para reconhecer.
+                        toast('Este aparelho já tem biometria do admin. Confirme para reconhecê-lo.', 'info');
+                        admin.login().then(function () {
+                            closeModal();
+                            toast('Aparelho reconhecido.', 'success');
+                        }).catch(function (loginError) {
+                            toast(api.friendlyError(loginError), 'error');
+                        });
+                        return;
+                    }
+                    toast(api.friendlyError(error), 'error');
+                });
+            }
+
+            function renderDevices() {
+                listEl.innerHTML = '';
+                devices.forEach(function (device) {
+                    var li = document.createElement('li');
+                    var info = document.createElement('div');
+                    var label = document.createElement('span');
+                    label.textContent = device.label;
+                    var meta = document.createElement('small');
+                    var used = device.lastUsedAt ? 'usado em ' + formatDate(device.lastUsedAt) : 'ainda não usado';
+                    meta.textContent = 'cadastrado em ' + formatDate(device.createdAt) + ' · ' + used;
+                    info.appendChild(label);
+                    info.appendChild(meta);
+
+                    var remove = makeButton('Remover', 'ghost-link', function () {
+                        if (!window.confirm('Remover "' + device.label + '"? Esse aparelho volta a precisar da senha do admin.')) return;
+                        remove.disabled = true;
+                        admin.removeDevice(device.id, csrf).then(function (remaining) {
+                            devices = remaining;
+                            if (!remaining.length) admin.forget();
+                            toast('Aparelho removido.', 'success');
+                            openManage();
+                        }).catch(function (error) {
+                            remove.disabled = false;
+                            toast(api.friendlyError(error), 'error');
+                        });
+                    });
+
+                    li.appendChild(info);
+                    li.appendChild(remove);
+                    listEl.appendChild(li);
+                });
+            }
+
+            function openPrompt() {
+                titleEl.textContent = 'Entrar mais rápido?';
+                textEl.textContent = 'Da próxima vez, você entra no painel com a digital ou o rosto, sem digitar a senha do admin.';
+                listEl.innerHTML = '';
+                actionsEl.innerHTML = '';
+                actionsEl.appendChild(makeButton('Agora não', 'ghost-link', function () {
+                    admin.snoozeAsk();
+                    closeModal();
+                }));
+                var enable = makeButton('Ativar biometria', '', function () { activate(enable); });
+                actionsEl.appendChild(enable);
+                neverEl.style.display = '';
+                neverEl.onclick = function () {
+                    admin.neverAsk();
+                    closeModal();
+                    toast('Tudo bem. Você pode ativar depois em "Biometria deste aparelho".', 'info');
+                };
+                openModal();
+            }
+
+            function openManage() {
+                var active = admin.hasDevice();
+                titleEl.textContent = 'Biometria do admin';
+                textEl.textContent = active
+                    ? 'Ativa neste aparelho. Na tela de login do painel você entra com a digital ou o rosto.'
+                    : 'Ative neste aparelho para entrar no painel sem digitar a senha.';
+                renderDevices();
+                actionsEl.innerHTML = '';
+                neverEl.style.display = 'none';
+                actionsEl.appendChild(makeButton('Fechar', 'ghost-link', closeModal));
+                if (!active && devices.length < max) {
+                    var enable = makeButton('Ativar neste aparelho', '', function () { activate(enable); });
+                    actionsEl.appendChild(enable);
+                }
+                openModal();
+            }
+
+            link.addEventListener('click', function () { openManage(); });
+
+            refresh().then(function () {
+                link.style.display = '';
+
+                var justLoggedIn = false;
+                try {
+                    justLoggedIn = sessionStorage.getItem('avaliAdminJustLoggedIn') === '1';
+                    sessionStorage.removeItem('avaliAdminJustLoggedIn');
+                } catch (e) { /* ignore */ }
+
+                if (justLoggedIn && !admin.hasDevice() && admin.shouldAsk() && devices.length < max) {
+                    openPrompt();
+                }
+            }).catch(function () { /* sem biometria: não mostra nada */ });
+        })();
+    </script>
+    <% } %>
+    <script src="/transitions.js?v=2"></script>
+    <script src="/toast.js?v=2"></script>
+    <script>
+        document.querySelectorAll('form[method="POST"], form[method="post"]').forEach((form) => {
+            if (form.querySelector('input[name="_csrf"]')) return;
+            const input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = '_csrf';
+            input.value = <%- JSON.stringify(csrfToken) %>;
+            form.prepend(input);
+        });
+
+        (function () {
+            const app = document.querySelector('.admin-app');
+            const toggle = document.getElementById('adminSidebarToggle');
+            const backdrop = document.getElementById('adminSidebarBackdrop');
+            if (!app || !toggle) return;
+
+            function setOpen(open) {
+                app.classList.toggle('sidebar-open', open);
+                toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+                toggle.setAttribute('aria-label', open ? 'Fechar menu' : 'Abrir menu');
+                if (backdrop) backdrop.hidden = !open;
+            }
+
+            toggle.addEventListener('click', () => {
+                setOpen(!app.classList.contains('sidebar-open'));
+            });
+
+            if (backdrop) backdrop.addEventListener('click', () => setOpen(false));
+
+            document.querySelectorAll('.sidebar-nav a').forEach((link) => {
+                link.addEventListener('click', () => {
+                    if (window.matchMedia('(max-width: 1100px)').matches) setOpen(false);
+                });
+            });
+
+            document.addEventListener('keydown', (event) => {
+                if (event.key === 'Escape') setOpen(false);
+            });
+        })();
+
+        (function () {
+            const forms = [
+                { selector: 'form[action="/admin/candidate/add"]', tab: 'alunos', ok: 'Aluno adicionado.' },
+                { selector: 'form[action="/admin/turma/add"]', tab: 'turmas', ok: 'Turma criada.' },
+            ];
+
+            forms.forEach(({ selector, tab, ok }) => {
+                const form = document.querySelector(selector);
+                if (!form) return;
+
+                form.addEventListener('submit', async (event) => {
+                    event.preventDefault();
+                    const button = form.querySelector('button[type="submit"]');
+                    if (button) button.disabled = true;
+
+                    try {
+                        const csrf = form.querySelector('input[name="_csrf"]')?.value || '';
+                        const response = await fetch(form.action, {
+                            method: 'POST',
+                            body: new FormData(form),
+                            headers: {
+                                'X-Requested-With': 'XMLHttpRequest',
+                                'X-CSRF-Token': csrf,
+                            },
+                            credentials: 'same-origin',
+                            redirect: 'follow',
+                        });
+
+                        if (!response.ok) {
+                            let serverMessage = '';
+                            try { serverMessage = (await response.json()).message || ''; } catch (e) {}
+                            throw new Error(serverMessage || 'Falha ao salvar');
+                        }
+                        if (window.showToast) showToast(ok, 'success');
+                        try {
+                            sessionStorage.setItem('adminActiveTab', tab);
+                            if (tab === 'alunos') sessionStorage.setItem('fenix-focus-candidate-name', '1');
+                        } catch (error) {}
+                        window.location.hash = tab;
+                        window.setTimeout(() => window.location.reload(), 450);
+                    } catch (error) {
+                        console.error(error);
+                        if (window.showToast) showToast(error.message && error.message !== 'Falha ao salvar' ? error.message : 'Não foi possível salvar. Tente de novo.', 'error');
+                        if (button) button.disabled = false;
+                    }
+                });
+            });
+        })();
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const search = document.getElementById('adminSearch');
+            const cards = document.querySelectorAll('.searchable-card');
+            if (search && cards.length) {
+                search.addEventListener('input', () => {
+                    const term = search.value.trim().toLowerCase();
+                    cards.forEach(card => {
+                        const value = card.dataset.search || card.textContent.toLowerCase();
+                        card.hidden = term && !value.includes(term);
+                    });
+
+                    document.querySelectorAll('.searchable-group').forEach(group => {
+                        let emptyEl = group.querySelector('.search-empty-state');
+                        const visibleCards = Array.from(group.querySelectorAll('.searchable-card')).filter(c => !c.hidden);
+                        if (term && visibleCards.length === 0) {
+                            if (!emptyEl) {
+                                emptyEl = document.createElement('div');
+                                emptyEl.className = 'empty-state search-empty-state';
+                                emptyEl.style.gridColumn = '1 / -1';
+                                emptyEl.innerHTML = '<strong>Nada encontrado</strong><span>Tente outro nome ou limpe a busca.</span>';
+                                group.appendChild(emptyEl);
+                            }
+                            emptyEl.style.display = 'flex';
+                        } else if (emptyEl) {
+                            emptyEl.style.display = 'none';
+                        }
+                    });
+                });
+            }
+
+            document.querySelectorAll('[data-copy-pin]').forEach(button => {
+                button.addEventListener('click', async () => {
+                    const pin = button.dataset.copyPin;
+                    try {
+                        await navigator.clipboard.writeText(pin);
+                        button.classList.add('copied');
+                        const originalText = button.textContent;
+                        button.textContent = 'Copiado!';
+                        setTimeout(() => {
+                            button.classList.remove('copied');
+                            button.textContent = originalText;
+                        }, 1800);
+                        if (window.showToast) showToast('PIN copiado. Envie aos professores.', 'success');
+                    } catch (error) {
+                        if (window.showToast) showToast('Não foi possível copiar o PIN.', 'error');
+                    }
+                });
+            });
+
+            if (sessionStorage.getItem('fenix-focus-candidate-name')) {
+                sessionStorage.removeItem('fenix-focus-candidate-name');
+                document.querySelector('form[action="/admin/candidate/add"] [name="name"]')?.focus();
+            }
+        });
+
+        (function () {
+            const modal = document.getElementById('closeSemesterModal');
+            if (!modal) return;
+
+            ['btnOpenCloseSemester', 'btnOpenCloseSemesterAudicao'].forEach(id => {
+                const btn = document.getElementById(id);
+                if (btn) {
+                    btn.addEventListener('click', () => {
+                        if (typeof modal.showModal === 'function') {
+                            modal.showModal();
+                        } else {
+                            modal.setAttribute('open', '');
+                        }
+                    });
+                }
+            });
+
+            modal.querySelectorAll('[data-close-modal]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    if (typeof modal.close === 'function') modal.close();
+                    else modal.removeAttribute('open');
+                });
+            });
+
+            // Fecha ao clicar no backdrop
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) {
+                    if (typeof modal.close === 'function') modal.close();
+                    else modal.removeAttribute('open');
+                }
+            });
+        })();
+
+        (function () {
+            const modal = document.getElementById('confirmModal');
+            const titleEl = document.getElementById('confirmModalTitle');
+            const messageEl = document.getElementById('confirmModalMessage');
+            const cancelButton = document.getElementById('confirmModalCancel');
+            const form = document.getElementById('confirmModalForm');
+            if (!modal || !form) return;
+
+            let pendingForm = null;
+            let pendingAction = null;
+
+            window.openConfirmModal = ({ title, message, onConfirm }) => {
+                pendingForm = null;
+                pendingAction = onConfirm;
+                if (titleEl) titleEl.textContent = title || 'Confirmar ação';
+                if (messageEl) messageEl.textContent = message || 'Tem certeza?';
+                if (typeof modal.showModal === 'function') modal.showModal();
+                else modal.setAttribute('open', '');
+            };
+
+            document.querySelectorAll('form.js-confirm-form').forEach((sourceForm) => {
+                sourceForm.addEventListener('submit', (event) => {
+                    event.preventDefault();
+                    pendingForm = sourceForm;
+                    pendingAction = null;
+                    if (titleEl) titleEl.textContent = sourceForm.dataset.confirmTitle || 'Confirmar ação';
+                    if (messageEl) messageEl.textContent = sourceForm.dataset.confirmMessage || 'Tem certeza?';
+                    if (typeof modal.showModal === 'function') modal.showModal();
+                    else modal.setAttribute('open', '');
+                });
+            });
+
+            function close() {
+                pendingForm = null;
+                pendingAction = null;
+                if (typeof modal.close === 'function') modal.close();
+                else modal.removeAttribute('open');
+            }
+
+            if (cancelButton) cancelButton.addEventListener('click', close);
+
+            form.addEventListener('submit', (event) => {
+                event.preventDefault();
+                const sourceForm = pendingForm;
+                const action = pendingAction;
+                close();
+                if (action) action();
+                else if (sourceForm) HTMLFormElement.prototype.submit.call(sourceForm);
+            });
+
+            modal.addEventListener('click', (event) => {
+                if (event.target === modal) close();
+            });
+
+            modal.addEventListener('cancel', () => {
+                pendingForm = null;
+                pendingAction = null;
+            });
+        })();
+
+        (function () {
+            const csrf = document.querySelector('input[name="_csrf"]')?.value || '';
+
+            function escapeHtml(value) {
+                return String(value)
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;');
+            }
+
+            function formatGender(gender) {
+                if (!gender) return '—';
+                const value = String(gender).toLowerCase();
+                if (value === 'male' || value === 'm' || value === 'cavalheiro') return 'Cavalheiro';
+                if (value === 'female' || value === 'f' || value === 'dama') return 'Dama';
+                return String(gender);
+            }
+
+            function updateTurmaCount(cardOrButton) {
+                const card = cardOrButton.classList.contains('turma-card')
+                    ? cardOrButton
+                    : cardOrButton.closest('.turma-card');
+                if (!card) return;
+
+                const lista = card.querySelector('.alunos-lista-simples');
+                const remaining = lista ? lista.querySelectorAll('.aluno-row').length : 0;
+                const countElement = card.querySelector('.turma-count, .count, [data-count]');
+                if (countElement) countElement.textContent = `${remaining} ${remaining === 1 ? 'aluno' : 'alunos'}`;
+                if (lista && remaining === 0) lista.innerHTML = '<div class="empty-state"><strong>Nenhum aluno nesta turma</strong><span>Cadastre na aba Alunos ou vincule pela turma.</span></div>';
+            }
+
+            document.querySelectorAll('.btn-ver-alunos').forEach((button) => {
+                button.addEventListener('click', async () => {
+                    const turmaId = button.dataset.turmaId;
+                    const container = document.getElementById(`lista-alunos-${turmaId}`);
+                    if (!container) return;
+
+                    if (!container.hidden && container.dataset.loaded === '1') {
+                        container.classList.remove('is-open');
+                        button.textContent = 'Ver alunos';
+                        setTimeout(() => {
+                            container.hidden = true;
+                        }, 280);
+                        return;
+                    }
+
+                    container.hidden = false;
+                    requestAnimationFrame(() => {
+                        container.classList.add('is-open');
+                    });
+                    button.textContent = 'Ocultar alunos';
+                    container.innerHTML = `
+                        <div class="lista-loading skeleton-wrap">
+                            <div class="skeleton skeleton-line medium"></div>
+                            <div class="skeleton skeleton-line"></div>
+                            <div class="skeleton skeleton-line short"></div>
+                        </div>
+                    `;
+
+                    try {
+                        const response = await fetch(`/admin/turma/${turmaId}/students-simple`, {
+                            headers: { Accept: 'application/json' },
+                            credentials: 'same-origin',
+                        });
+                        const data = await response.json();
+                        if (!response.ok || !data.ok) throw new Error(data.error || 'Erro ao carregar alunos.');
+
+                        if (!data.students.length) {
+                            container.innerHTML = '<div class="empty-state"><strong>Nenhum aluno nesta turma</strong><span>Cadastre na aba Alunos ou vincule pela turma.</span></div>';
+                        } else {
+                            container.innerHTML = data.students.map((student) => `
+                                <div class="aluno-row" data-id="${student.id}">
+                                    <div class="aluno-info">
+                                        <span class="aluno-nome">${escapeHtml(student.name)}</span>
+                                        <span class="aluno-meta">${escapeHtml(formatGender(student.gender))} · ${escapeHtml(student.status || '')}</span>
+                                    </div>
+                                    <button type="button" class="btn-danger-sm btn-delete-candidate"
+                                            data-id="${student.id}" data-name="${escapeHtml(student.name)}"
+                                            title="Remover do sistema">
+                                        Remover
+                                    </button>
+                                </div>
+                            `).join('');
+                        }
+                        container.dataset.loaded = '1';
+                        container.classList.add('is-open');
+                    } catch (error) {
+                        container.innerHTML = `<p class="error-list">${escapeHtml(error.message)}</p>`;
+                        container.classList.add('is-open');
+                    }
+                });
+            });
+
+            document.addEventListener('click', (event) => {
+                const button = event.target.closest('.btn-delete-candidate');
+                if (!button || typeof window.openConfirmModal !== 'function') return;
+
+                window.openConfirmModal({
+                    title: 'Remover aluno do sistema',
+                    message: `Remover permanentemente "${button.dataset.name || 'este aluno'}"? Esta ação não pode ser desfeita.`,
+                    onConfirm: async () => {
+                        try {
+                            const turmaCard = button.closest('.turma-card');
+                            const response = await fetch('/admin/candidate/delete', {
+                                method: 'POST',
+                                headers: {
+                                    'Content-Type': 'application/json',
+                                    'Accept': 'application/json',
+                                    'X-CSRF-Token': csrf,
+                                    'X-Requested-With': 'XMLHttpRequest',
+                                },
+                                credentials: 'same-origin',
+                                body: JSON.stringify({ candidateId: button.dataset.id, _csrf: csrf }),
+                            });
+                            const data = await response.json();
+                            if (!response.ok || !data.ok) throw new Error(data.error || 'Falha ao remover aluno.');
+                            button.closest('.aluno-row')?.remove();
+                            if (turmaCard) updateTurmaCount(turmaCard);
+                            if (window.showToast) showToast(`“${data.name || button.dataset.name}” removido do sistema.`, 'success');
+                        } catch (error) {
+                            if (window.showToast) showToast(error.message, 'error');
+                        }
+                    },
+                });
+            });
+        })();
+
+        (function () {
+            const modal = document.getElementById('resetCodeModal');
+            const teacherEl = document.getElementById('resetCodeTeacher');
+            const pinEl = document.getElementById('resetCodePin');
+            const copyButton = document.getElementById('resetCodeCopy');
+            if (!modal || !teacherEl || !pinEl) return;
+
+            let currentPin = '';
+
+            // Revogar a biometria de um professor (ex.: celular perdido)
+            document.querySelectorAll('[data-revoke-passkeys]').forEach((button) => {
+                button.addEventListener('click', async () => {
+                    const name = button.dataset.revokeName || 'este professor';
+                    if (!window.confirm(`Revogar a biometria de ${name}? Os aparelhos dele voltam a precisar da senha.`)) return;
+                    button.disabled = true;
+                    try {
+                        const csrf = document.querySelector('input[name="_csrf"]')?.value || '';
+                        const response = await fetch('/admin/teacher/webauthn/revoke', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/x-www-form-urlencoded',
+                                'X-Requested-With': 'XMLHttpRequest',
+                                'X-CSRF-Token': csrf,
+                            },
+                            body: new URLSearchParams({ teacherId: button.dataset.revokePasskeys, _csrf: csrf }),
+                            credentials: 'same-origin',
+                        });
+                        const data = await response.json();
+                        if (!response.ok || !data.ok) throw new Error(data.message || 'Não foi possível revogar.');
+                        button.remove();
+                        if (window.showToast) showToast('Biometria revogada.', 'success');
+                    } catch (error) {
+                        button.disabled = false;
+                        if (window.showToast) showToast(error.message, 'error');
+                    }
+                });
+            });
+            document.querySelectorAll('[data-reset-teacher]').forEach((button) => {
+                button.addEventListener('click', async () => {
+                    button.disabled = true;
+                    try {
+                        const csrf = document.querySelector('input[name="_csrf"]')?.value || '';
+                        const response = await fetch('/admin/teacher/reset-code', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/x-www-form-urlencoded',
+                                'X-Requested-With': 'XMLHttpRequest',
+                                'X-CSRF-Token': csrf,
+                            },
+                            body: new URLSearchParams({ teacherId: button.dataset.resetTeacher, _csrf: csrf }),
+                            credentials: 'same-origin',
+                        });
+                        const data = await response.json();
+                        if (!response.ok || !data.ok) throw new Error(data.message || 'Não foi possível gerar o código.');
+                        currentPin = data.pin;
+                        teacherEl.textContent = `Professor: ${button.dataset.resetName}`;
+                        pinEl.textContent = data.pin;
+                        if (typeof modal.showModal === 'function') modal.showModal();
+                        else modal.setAttribute('open', '');
+                        if (window.showToast) showToast('Código gerado. Válido por 30 minutos.', 'success');
+                    } catch (error) {
+                        if (window.showToast) showToast(error.message, 'error');
+                    } finally {
+                        button.disabled = false;
+                    }
+                });
+            });
+
+            copyButton?.addEventListener('click', async () => {
+                try {
+                    await navigator.clipboard.writeText(currentPin);
+                    if (window.showToast) showToast('Código copiado.', 'success');
+                } catch (error) {
+                    if (window.showToast) showToast('Não foi possível copiar o código.', 'error');
+                }
+            });
+        })();
+
+        (function () {
+            const links = document.querySelectorAll('.sidebar-nav a[data-tab]');
+            const panels = document.querySelectorAll('[data-tab-panel]');
+            const STORAGE_KEY = 'adminActiveTab';
+            const TAB_TITLES = {
+                dashboard: 'Painel Geral',
+                audicao: 'Audição',
+                alunos: 'Alunos',
+                professores: 'Professores',
+                turmas: 'Turmas',
+                historico: 'Histórico'
+            };
+
+            function activateTab(tabId, persist) {
+                if (!tabId) tabId = 'dashboard';
+
+                // Se a aba não existir, cai no dashboard
+                const exists = document.querySelector('[data-tab-panel="' + tabId + '"]');
+                if (!exists) tabId = 'dashboard';
+
+                links.forEach(link => {
+                    link.classList.toggle('is-active', link.dataset.tab === tabId);
+                });
+
+                panels.forEach(panel => {
+                    const active = panel.dataset.tabPanel === tabId;
+                    panel.classList.toggle('is-active', active);
+                    if (active) {
+                        panel.removeAttribute('hidden');
+                        panel.classList.remove('no-anim');
+                        void panel.offsetWidth;
+                    } else {
+                        panel.setAttribute('hidden', '');
+                    }
+                });
+
+                const titleEl = document.getElementById('adminPageTitle');
+                if (titleEl) {
+                    titleEl.textContent = TAB_TITLES[tabId] || 'Painel Geral';
+                }
+
+                if (persist !== false) {
+                    try { sessionStorage.setItem(STORAGE_KEY, tabId); } catch (e) {}
+                    if (location.hash.replace('#', '') !== tabId) {
+                        history.replaceState(null, '', '#' + tabId);
+                    }
+                }
+            }
+
+            links.forEach(link => {
+                link.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    activateTab(this.dataset.tab);
+                });
+            });
+
+            // Intercepta qualquer clique em links com hash para abas (ex: Ações rápidas, KPIs, empty-states)
+            document.addEventListener('click', (e) => {
+                const anchor = e.target.closest('a[href^="#"]');
+                if (anchor && !anchor.closest('.sidebar-nav')) {
+                    const hash = anchor.getAttribute('href').replace('#', '');
+                    if (['dashboard', 'audicao', 'alunos', 'professores', 'turmas', 'historico'].includes(hash)) {
+                        activateTab(hash);
+                    }
+                }
+            });
+
+            // Ordem de prioridade: hash da URL > sessionStorage > dashboard
+            const fromHash = (window.location.hash || '').replace('#', '');
+            let fromStorage = '';
+            try { fromStorage = sessionStorage.getItem(STORAGE_KEY) || ''; } catch (e) {}
+
+            const initial = fromHash || fromStorage || 'dashboard';
+            activateTab(initial, false);
+            // Persiste o que realmente abriu
+            try { sessionStorage.setItem(STORAGE_KEY, initial); } catch (e) {}
+
+            window.addEventListener('hashchange', () => {
+                activateTab((window.location.hash || '#dashboard').replace('#', ''));
+            });
+
+            // Antes de enviar qualquer form do admin, grava a aba atual
+            document.querySelectorAll('form').forEach(form => {
+                form.addEventListener('submit', function () {
+                    const active = document.querySelector('.sidebar-nav a.is-active');
+                    const tabId = active ? active.dataset.tab : 'dashboard';
+                    try { sessionStorage.setItem(STORAGE_KEY, tabId); } catch (e) {}
+                });
+            });
+        })();
+    </script>
+    <script type="module">
+        import { mountBulkCandidates } from '/admin-bulk-candidates.mjs';
+        const bulkForm = document.querySelector('.bulk-candidates');
+        if (bulkForm) mountBulkCandidates(bulkForm, () => {
+            window.location.hash = 'alunos';
+            window.location.reload();
+        });
+    </script>
+    <script src="/theme.js?v=2"></script>
+    <script src="/back.js?v=2"></script>
+</body>
+</html>

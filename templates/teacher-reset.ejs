@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Redefinir senha | Fênix</title>
+    <link rel="stylesheet" href="/assets/fonts/fonts.css?v=1">
+    <link rel="stylesheet" href="/theme.css?v=4">
+    <link rel="stylesheet" href="/home.css?v=8">
+    <link rel="icon" href="/assets/marca/fenix-new.png" type="image/png">
+    <link rel="stylesheet" href="/fenix-app.css?v=5">
+  <link rel="stylesheet" href="/fenix-controls.css?v=1">
+  <%- include('partials/scrollbars') %>
+</head>
+<body class="login-body">
+    <main class="container">
+        <div class="header-logo">
+            <img src="/assets/marca/fenix-app.png?v=2" alt="Logo Fênix" class="logo">
+        </div>
+        <div class="eyebrow">Acesso de professores</div>
+        <h1>Redefinir senha</h1>
+        <p class="intro">Use o código de 5 dígitos enviado pela secretaria.</p>
+
+        <% if (typeof message !== 'undefined' && message) { %>
+            <div id="toast-data" data-message="<%= message %>" data-type="error" style="display:none"></div>
+            <script>
+                document.addEventListener('DOMContentLoaded', () => {
+                    const dataEl = document.getElementById('toast-data');
+                    if (window.showToast && dataEl) showToast(dataEl.dataset.message, dataEl.dataset.type);
+                });
+            </script>
+        <% } %>
+
+        <form class="card" method="POST" action="/avaliacao/redefinir-senha">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <label>
+                Nome completo
+                <input type="text" name="name" required autocomplete="name">
+            </label>
+            <label>
+                Código de 5 dígitos
+                <input type="text" name="code" required inputmode="numeric" maxlength="5" pattern="[0-9]{5}" autocomplete="one-time-code">
+            </label>
+            <label>
+                Nova senha
+                <input type="password" name="password" required minlength="6" autocomplete="new-password">
+            </label>
+            <label>
+                Confirmar senha
+                <input type="password" name="password2" required minlength="6" autocomplete="new-password">
+            </label>
+            <button type="submit">Atualizar senha</button>
+        </form>
+
+        <div class="actions">
+            <a href="/avaliacao/esqueci-senha" class="action-link">Solicitar outro código</a>
+            <a href="/avaliacao" class="action-link fenix-back">Voltar para o login</a>
+        </div>
+    </main>
+    <script src="/toast.js"></script>
+    <script src="/theme.js?v=2"></script>
+    <script>
+    (function () {
+        const nameInput = document.querySelector('input[name="name"]');
+        if (nameInput) {
+            try {
+                nameInput.focus({ preventScroll: true });
+            } catch (e) {
+                nameInput.focus();
+            }
+        }
+    })();
+    </script>
+</body>
+</html>

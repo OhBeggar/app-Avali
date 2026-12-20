@@ -1,0 +1,406 @@
+/* ===== TEMA CLARO / ESCURO ===== */
+html:not([data-theme="dark"]) img[src^="/assets/marca/fenix-app.png"] {
+  filter: brightness(.76);
+}
+
+:root {
+  /* Identidade Fenix — tema claro (papel) */
+  --bg: #fbf6f0;
+  --surface: #ffffff;
+  --surface-2: #f6ede5;
+  --panel: #ffffff;
+  --ink: #2a1614;
+  --text: #2a1614;
+  --muted: #7b6a63;
+  --text-muted: #7b6a63;
+  --line: #e8dcd1;
+  --border: #e8dcd1;
+  --border-soft: #f0e7de;
+
+  --rose: #fa919d;
+    --coral: #c43e52;
+    --coral-deep: #8e2436;
+  --crimson: #4a0e0e;
+  --gold: #d8a679;
+  --gold-soft: #efcba4;
+
+  --accent: #c43e52;
+  --accent-hover: #8e2436;
+  --accent-light: #fbeaec;
+  --accent-dark: #8e2436;
+  --primary: #c43e52;
+  --primary-hover: #8e2436;
+  --primary-light: #fbeaec;
+  --primary-dark: #8e2436;
+
+  --success: #2f7d5c;
+  --success-light: #e4f2ea;
+  --danger: #c0303f;
+  --danger-light: #fbe7e9;
+  --warning: #a8712a;
+  --warning-light: #faf0e0;
+
+  --font-ui: "Jost", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-display: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --font-script: "Pinyon Script", "Snell Roundhand", cursive;
+  --font-mono: "SF Mono", ui-monospace, Consolas, monospace;
+
+  --shadow-sm: 0 1px 2px rgb(42 22 20 / 0.06);
+  --shadow: 0 4px 6px -1px rgb(42 22 20 / 0.10);
+  --shadow-md: 0 10px 15px -3px rgb(42 22 20 / 0.10);
+  --shadow-lg: 0 20px 25px -5px rgb(42 22 20 / 0.12);
+
+  --radius-sm: 6px;
+  --radius: 8px;
+  --radius-lg: 12px;
+
+  --bubble-color: var(--primary);
+  --checkbox-accent: #c43e52;
+  --focus-ring: rgba(196, 62, 82, 0.25);
+}
+
+html[data-theme="dark"],
+[data-theme="dark"],
+body.dark,
+html.dark {
+  /* Identidade Fenix — tema escuro (palco) */
+  --bg: #120c0c;
+  --surface: #1a1212;
+  --surface-2: #241819;
+  --panel: #1a1212;
+  --ink: #f3e5d8;
+  --text: #f3e5d8;
+  --muted: #bcaea3;
+  --text-muted: #bcaea3;
+  --line: rgba(243, 229, 216, 0.12);
+  --border: rgba(243, 229, 216, 0.12);
+  --border-soft: rgba(243, 229, 216, 0.07);
+
+  --rose: #fa919d;
+    --coral: #c43e52;
+    --coral-deep: #8e2436;
+  --crimson: #4a0e0e;
+  --gold: #d8a679;
+  --gold-soft: #efcba4;
+
+  --accent: #fa919d;
+  --accent-hover: #ffb3bc;
+  --accent-light: #2a1517;
+  --accent-dark: #c43e52;
+  --primary: #c43e52;
+  --primary-hover: #8e2436;
+  --primary-light: #2a1517;
+  --primary-dark: #8e2436;
+
+  --success: #6fbf97;
+  --success-light: #14372a;
+  --danger: #e8636b;
+  --danger-light: #3a1216;
+  --warning: #e0a85c;
+  --warning-light: #3a2a10;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.45);
+  --shadow: 0 4px 16px rgba(0, 0, 0, 0.55);
+  --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.55);
+  --shadow-lg: 0 8px 28px rgba(0, 0, 0, 0.65);
+
+  --checkbox-accent: #c43e52;
+  --focus-ring: rgba(250, 145, 157, 0.35);
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  transition: background-color 1.2s ease, color 1.2s ease;
+}
+
+/* Atmosfera da marca: refletor quente de palco, bem discreto. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(110% 70% at 50% -10%, rgba(250, 145, 157, .10) 0%, transparent 60%),
+    radial-gradient(70% 50% at 90% 100%, rgba(216, 166, 121, .07) 0%, transparent 62%);
+}
+body > * { position: relative; z-index: 1; }
+
+/* ===== SWITCH FLUTUANTE ===== */
+.theme-switch-floating {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 50;
+}
+
+@media (max-width: 480px) {
+  .theme-switch-floating {
+    top: 12px;
+    right: 12px;
+  }
+}
+
+/* ===== SWITCH SOL / LUA ===== */
+.theme-switch {
+  position: relative;
+  display: inline-block;
+  width: 60px;
+  height: 34px;
+  flex-shrink: 0;
+  vertical-align: middle;
+}
+
+.theme-switch-input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+  position: absolute;
+}
+
+.theme-switch .slider {
+  position: absolute;
+  cursor: pointer;
+  inset: 0;
+  background-color: var(--gold);
+  transition: 0.4s;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.theme-switch .sun-moon {
+  position: absolute;
+  height: 26px;
+  width: 26px;
+  left: 4px;
+  bottom: 4px;
+  background-color: var(--gold-soft);
+  transition: 0.4s;
+}
+
+.theme-switch-input:checked + .slider {
+  background-color: var(--ink);
+}
+
+.theme-switch-input:focus-visible + .slider {
+  box-shadow: 0 0 0 3px rgba(250, 145, 157, 0.45);
+}
+
+.theme-switch-input:checked + .slider .sun-moon {
+  transform: translateX(26px);
+  background-color: var(--bone, #f3e5d8);
+}
+
+.theme-switch .moon-dot {
+  opacity: 0;
+  transition: 0.4s;
+  fill: #7b6a63;
+}
+
+.theme-switch-input:checked + .slider .sun-moon .moon-dot {
+  opacity: 1;
+}
+
+.theme-switch .slider.round {
+  border-radius: 34px;
+}
+
+.theme-switch .slider.round .sun-moon {
+  border-radius: 50%;
+}
+
+.theme-switch .moon-dot-1 { left: 10px; top: 3px; position: absolute; width: 6px; height: 6px; z-index: 4; }
+.theme-switch .moon-dot-2 { left: 2px; top: 10px; position: absolute; width: 10px; height: 10px; z-index: 4; }
+.theme-switch .moon-dot-3 { left: 16px; top: 18px; position: absolute; width: 3px; height: 3px; z-index: 4; }
+
+.theme-switch .light-ray-1 { left: -8px; top: -8px; position: absolute; width: 43px; height: 43px; z-index: -1; fill: #fff; opacity: 0.1; }
+.theme-switch .light-ray-2 { left: -50%; top: -50%; position: absolute; width: 55px; height: 55px; z-index: -1; fill: #fff; opacity: 0.1; }
+.theme-switch .light-ray-3 { left: -18px; top: -18px; position: absolute; width: 60px; height: 60px; z-index: -1; fill: #fff; opacity: 0.1; }
+
+.theme-switch .cloud-light {
+  position: absolute;
+  fill: #eee;
+  animation: cloud-move 6s infinite;
+}
+.theme-switch .cloud-dark {
+  position: absolute;
+  fill: #ccc;
+  animation: cloud-move 6s infinite 1s;
+}
+
+.theme-switch .cloud-1 { left: 30px; top: 15px; width: 40px; }
+.theme-switch .cloud-2 { left: 44px; top: 10px; width: 20px; }
+.theme-switch .cloud-3 { left: 18px; top: 24px; width: 30px; }
+.theme-switch .cloud-4 { left: 36px; top: 18px; width: 40px; }
+.theme-switch .cloud-5 { left: 48px; top: 14px; width: 20px; }
+.theme-switch .cloud-6 { left: 22px; top: 26px; width: 30px; }
+
+@keyframes cloud-move {
+  0%   { transform: translateX(0); }
+  40%  { transform: translateX(4px); }
+  80%  { transform: translateX(-4px); }
+  100% { transform: translateX(0); }
+}
+
+.theme-switch .stars {
+  transform: translateY(-32px);
+  opacity: 0;
+  transition: 0.4s;
+}
+
+.theme-switch .star {
+  fill: #fff;
+  position: absolute;
+  transition: 0.4s;
+  animation: star-twinkle 2s infinite;
+}
+
+.theme-switch-input:checked + .slider .stars {
+  transform: translateY(0);
+  opacity: 1;
+}
+
+.theme-switch .star-1 { width: 20px; top: 2px; left: 3px; animation-delay: 0.3s; }
+.theme-switch .star-2 { width: 6px; top: 16px; left: 3px; }
+.theme-switch .star-3 { width: 12px; top: 20px; left: 10px; animation-delay: 0.6s; }
+.theme-switch .star-4 { width: 18px; top: 0; left: 18px; animation-delay: 1.3s; }
+
+@keyframes star-twinkle {
+  0%   { transform: scale(1); }
+  40%  { transform: scale(1.2); }
+  80%  { transform: scale(0.8); }
+  100% { transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-switch .cloud-light,
+  .theme-switch .cloud-dark,
+  .theme-switch .star {
+    animation: none !important;
+  }
+}
+
+@media (max-width: 720px) {
+  .theme-switch {
+    transform: scale(0.85);
+    transform-origin: center right;
+  }
+}
+
+/* Checkbox Helpers */
+.nav-action {
+    position: relative;
+    transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+}
+
+.nav-action:active {
+    transform: scale(0.96);
+}
+
+.selection-option,
+.assign-option {
+    position: relative;
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 14px;
+}
+
+.selection-checkbox,
+.assign-checkbox {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.checkbox-visual {
+    position: relative;
+    top: 1px;
+    width: 30px;
+    height: 30px;
+    border: 2px solid var(--checkbox-accent);
+    border-radius: 50px;
+    cursor: pointer;
+    display: block;
+    flex: 0 0 30px;
+    transition: all 0.3s linear;
+}
+
+.checkbox-visual::after {
+    content: "";
+    position: absolute;
+    top: 25%;
+    left: 20%;
+    width: 6px;
+    height: 12px;
+    opacity: 0;
+    transform: rotate(45deg) scale(0) translate(-50%, -50%);
+    border-right: 4px solid #ffffff;
+    border-bottom: 4px solid #ffffff;
+    transition: all 0.3s linear;
+}
+
+.selection-checkbox:checked + .checkbox-visual::after,
+.assign-checkbox:checked + .checkbox-visual::after {
+    opacity: 1;
+    transform: rotate(50deg) scale(1) translate(20%, -25%);
+}
+
+.selection-checkbox:checked + .checkbox-visual,
+.assign-checkbox:checked + .checkbox-visual {
+    background: var(--checkbox-accent);
+    border-color: var(--checkbox-accent);
+}
+
+.selection-checkbox:focus-visible + .checkbox-visual,
+.assign-checkbox:focus-visible + .checkbox-visual {
+    outline: 4px solid var(--focus-ring);
+    outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .nav-action,
+    .checkbox-visual,
+    .checkbox-visual::after {
+        transition: none;
+    }
+
+    .nav-action:hover::before,
+    .nav-action:hover::after {
+        animation: none;
+        background-image: none;
+    }
+}
+
+
+/* TITULOS DISPLAY -------------------------------------------------- */
+/* Nas telas de acesso o titulo assume a fonte display da marca. */
+.login-card h1,
+.container h1,
+.login-panel h1,
+.auth-card h1 {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(2.1rem, 4.4vw, 2.9rem);
+  line-height: 1.05;
+  letter-spacing: -.01em;
+}
+
+/* Rotulo superior: versalete espacado, como na landing. */
+.login-card .eyebrow,
+.container .eyebrow {
+  color: var(--gold);
+  letter-spacing: .3em;
+  font-size: .68rem;
+}
+
+/* CODIGO EM TEMA ESCURO --------------------------------------------- */
+/* Era vermelho sobre vermelho: agora dourado sobre fundo fumê. */
+[data-theme="dark"] code,
+body.dark code {
+  color: var(--gold-soft);
+  background: rgba(250, 145, 157, .10);
+  border: 1px solid rgba(250, 145, 157, .18);
+}

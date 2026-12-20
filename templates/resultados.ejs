@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><%= typeof historicalEvent !== 'undefined' ? 'Histórico Oficial' : 'Resultados Ao Vivo' %> | Fênix Dança</title>
+    <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('fenix-theme');
+        if (!t && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+          t = 'dark';
+        }
+        if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+      } catch (e) {}
+    })();
+    </script>
+    <link rel="stylesheet" href="/assets/fonts/fonts.css?v=1">
+    <link rel="stylesheet" href="/theme.css?v=4">
+    <link rel="icon" href="/assets/marca/fenix-new.png" type="image/png">
+    <link rel="stylesheet" href="/resultados.css?v=5">
+    <link rel="stylesheet" href="/fenix-app.css?v=5">
+  <link rel="stylesheet" href="/fenix-controls.css?v=1">
+  <%- include('partials/scrollbars') %>
+</head>
+<body>
+    <%
+        const isHistorical = typeof historicalEvent !== 'undefined';
+        const liveStatus = typeof liveEvaluatorStatus !== 'undefined' && liveEvaluatorStatus
+            ? liveEvaluatorStatus
+            : { activeCount: numEvaluators, activeNames: activeEvaluators || [] };
+        const isSessionClosed = !isHistorical && typeof sessionClosed !== 'undefined' && sessionClosed;
+        const summaryLabel = isHistorical
+            ? 'Avaliadores registrados'
+            : (isSessionClosed ? 'Sessão encerrada' : 'Avaliadores ativos');
+        const summaryCount = isHistorical ? numEvaluators : liveStatus.activeCount;
+        const summaryNames = isHistorical ? activeEvaluators : liveStatus.activeNames;
+    %>
+    <main class="results-shell">
+        <header class="results-header">
+            <div class="results-header-top">
+                <img src="/assets/marca/fenix-app.png?v=2" alt="Fênix Dança">
+                <div class="header-text">
+                    <span class="eyebrow"><%= isHistorical ? 'HISTÓRICO OFICIAL' : 'RESULTADOS AO VIVO' %></span>
+                    <h1><%= dynamicTitle %></h1>
+                </div>
+            </div>
+            <p class="results-subtitle">
+                <% if (isHistorical) { %>Resultados finais.<% } else { %><a href="/results?turmaId=<%= selectedTurmaId %>">Atualizar resultados</a><% } %>
+                <button type="button" class="help-tip fenix-help" data-hint="Regras de aprovação" id="rulesHelpBtn" aria-label="Ver regras de aprovação" aria-expanded="false" aria-controls="rulesPopover"><span class="help-symbol" aria-hidden="true">?</span></button>
+            </p>
+            <% if (!isHistorical && typeof updatedAt !== 'undefined') { %>
+                <p class="results-updated">Última atualização às <time datetime="<%= updatedAt %>" title="Horário de Rio Branco"><%= new Intl.DateTimeFormat('pt-BR', { timeStyle: 'medium', timeZone: 'America/Rio_Branco' }).format(new Date(updatedAt)) %></time></p>
+            <% } %>
+            <p class="active-summary">
+                <%= summaryLabel %>: <strong><%= summaryCount %></strong>
+                <% if (summaryNames && summaryNames.length > 0) { %>
+                    — <%= summaryNames.join(', ') %>
+                <% } %>
+            </p>
+        </header>
+
+        <div class="results-actions">
+            <a href="<%= isHistorical ? '/results/history' : '/admin' %>" class="ghost-link nav-action back fenix-back">
+                Voltar
+            </a>
+
+            <label class="results-search" aria-label="Buscar candidato">
+                <span class="search-icon" aria-hidden="true">⌕</span>
+                <input
+                    type="search"
+                    id="candidateSearch"
+                    placeholder="Buscar candidato..."
+                    autocomplete="off"
+                >
+            </label>
+            <% if (!isHistorical && typeof activeTurmas !== 'undefined' && activeTurmas.length > 1) { %>
+                <form method="GET" action="/results" class="turma-filter-form">
+                    <select name="turmaId" onchange="this.form.submit()">
+                        <% activeTurmas.forEach(t => { %>
+                            <option value="<%= t.id %>" <%= t.id == selectedTurmaId ? 'selected' : '' %>>
+                                <%= t.name %>
+                            </option>
+                        <% }) %>
+                    </select>
+                </form>
+            <% } else if (isHistorical) { %>
+                <% 
+                    const evaluatorsMap = {};
+                    if (results && results.length > 0) {
+                        results.forEach(r => {
+                            if (r.individual_evaluations) {
+                                Object.entries(r.individual_evaluations).forEach(([id, evalData]) => {
+                                    if (!evaluatorsMap[id] && evalData && evalData.name) {
+                                        evaluatorsMap[id] = evalData.name;
+                                    }
+                                });
+                            }
+                        });
+                    }
+                    const evaluatorIds = Object.keys(evaluatorsMap);
+                %>
+                <% if (evaluatorIds.length > 0) { %>
+                    <div class="turma-filter-form">
+                        <select id="evaluatorFilter" aria-label="Exibir notas" onchange="updateTable(this.value)">
+                            <option value="global">Ver: Consolidação Oficial</option>
+                            <% evaluatorIds.forEach(evaluatorId => { %>
+                                <option value="<%= evaluatorId %>">Ver notas de: <%= evaluatorsMap[evaluatorId] %></option>
+                            <% }) %>
+                        </select>
+                    </div>
+                <% } %>
+            <% } %>
+
+            <% if (isHistorical && typeof historicalEvent !== 'undefined' && historicalEvent) { %>
+                <% if (typeof canExportPdf !== 'undefined' && canExportPdf) { %>
+                    <a class="btn-export" href="/export_pdf/history/<%= historicalEvent.id %>">
+                        PDF
+                    </a>
+                <% } %>
+
+                <a class="btn-export btn-export-excel" href="/export_excel/history/<%= historicalEvent.id %>">
+                    Excel
+                </a>
+            <% } %>
+        </div>
+
+        <% if (isHistorical) { %>
+            <p id="legacyScoresNotice" class="results-rule" hidden>As notas originais do avaliador estão indisponíveis neste histórico. A tabela mostra os valores arquivados, que podem incluir médias da banca.</p>
+        <% } %>
+
+        <% 
+            const totalCands = results ? results.length : 0;
+            const totalAprov = results ? results.filter(r => r.status === 'Aprovado').length : 0;
+            const totalReprov = totalCands - totalAprov;
+            const showsPendingVotes = results?.some(result => result.pending != null);
+        %>
+        <div class="results-summary">
+            <div class="summary-item">
+                <strong><%= totalCands %></strong>
+                <span>candidatos</span>
+            </div>
+            <div class="summary-item aprov">
+                <strong><%= totalAprov %></strong>
+                <span>aprovados</span>
+            </div>
+            <div class="summary-item reprov">
+                <strong><%= totalReprov %></strong>
+                <span>reprovados</span>
+            </div>
+        </div>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Nº</th>
+                        <th>Candidato</th>
+                        <th>Presença</th>
+                        <th>Pres. Auxílios</th>
+                        <th>Comprometimento</th>
+                        <th>Desloc./Floreio</th>
+                        <th>Abraço</th>
+                        <th>Equilíbrio</th>
+                        <th>Passos</th>
+                        <th>Ritmo</th>
+                        <th>C. Ritmo</th>
+                        <th>Condução</th>
+                        <th>Musicalidade</th>
+                        <th>Nota Final</th>
+                        <th class="col-aprov">Aprov.</th>
+                        <th class="col-reprov">Reprov.</th>
+                        <% if (showsPendingVotes) { %><th class="col-pending" aria-label="Votos pendentes">Pend.</th><% } %>
+                        <th>Status</th>
+                        <th>Patente</th>
+                    </tr>
+                </thead>
+                <tbody id="resultsTableBody">
+                    <% if (results && results.length > 0) { %>
+                        <% results.forEach((result, i) => { %>
+                            <tr data-index="<%= i %>">
+                                <td><%= i + 1 %></td>
+                                <td class="candidate-name">
+                                    <span data-candidate-name><%= result.name %></span>
+                                    <% if (!isHistorical && result.received_sheets != null) { %>
+                                        <span class="results-sheet-count"><%= result.received_sheets %> de <%= numEvaluators %> fichas</span>
+                                    <% } %>
+                                </td>
+                                <td><%= result.presence %></td>
+                                <td data-crit="presenca_auxilios"><%= result.averages.presenca_auxilios || '-' %></td>
+                                <td data-crit="comprometimento_eventos"><%= result.averages.comprometimento_eventos || '-' %></td>
+                                <td data-crit="peso2"><%= result.averages.deslocamento_cavalheiro || result.averages.floreio_dama || '-' %></td>
+                                <td data-crit="abraco_postura"><%= result.averages.abraco_postura || '-' %></td>
+                                <td data-crit="equilibrio"><%= result.averages.equilibrio || '-' %></td>
+                                <td data-crit="passos"><%= result.averages.passos || '-' %></td>
+                                <td data-crit="ritmo"><%= result.averages.ritmo || '-' %></td>
+                                <td data-crit="corpo_ritmo"><%= result.averages.corpo_ritmo || '-' %></td>
+                                <td data-crit="conducao"><%= result.averages.conducao || '-' %></td>
+                                <td data-crit="musicalidade"><%= result.averages.musicalidade || '-' %></td>
+                                <td class="final-note <%= result.final_note >= 7 ? 'nota-alta' : 'nota-baixa' %>">
+                                    <%= result.final_note %>
+                                </td>
+                                <td class="col-aprov"><%= result.approved %></td>
+                                <td class="col-reprov"><%= result.reproved %></td>
+                                <% if (showsPendingVotes) { %><td class="col-pending"><%= result.pending ?? '—' %></td><% } %>
+                                <td class="status-cell"><strong><%= result.status %></strong></td>
+                                <td><%= result.final_status %></td>
+                            </tr>
+                        <% }) %>
+                    <% } else { %>
+                        <tr>
+                            <td colspan="18" style="text-align: center; padding: 40px; color: var(--muted);">
+                                Nenhum resultado encontrado.
+                            </td>
+                        </tr>
+                    <% } %>
+                </tbody>
+            </table>
+        </div>
+
+        <p class="results-rule">
+            <strong>Aprovado</strong> = nota média >= 7,0 e maioria simples dos avaliadores 
+            (mais de <%= Math.floor(numEvaluators / 2) %> aprovações).
+        </p>
+
+        <div class="rules-popover" id="rulesPopover" role="dialog" aria-label="Regras de aprovação" hidden>
+            <div class="rules-popover-header">
+                <strong>Regras de aprovação</strong>
+                <button type="button" class="rules-popover-close" id="rulesHelpClose" aria-label="Fechar">×</button>
+            </div>
+            <ul>
+                <li><strong>Presença mínima:</strong> abaixo de 80% → reprovação automática (independente das notas).</li>
+                <li><strong>Nota final:</strong> média ponderada (Peso 1 = 10%, Peso 2 = 30%, Peso 3 = 60%).</li>
+                <li><strong>Corte:</strong> nota final ≥ 7,0.</li>
+                <% if (showsPendingVotes) { %><li><strong>Voto individual:</strong> com pelo menos uma nota nos grupos de 30% e 60%, os demais critérios técnicos em branco valem zero. A nota individual de 7,0 ou mais conta a favor. Abaixo de 7,0 conta contra.</li><% } %>
+                <li><strong>Maioria simples:</strong> mais da metade dos avaliadores precisa aprovar. Empate reprova.</li>
+                <li><strong>Aprovado</strong> só se cumprir nota ≥ 7,0 <em>e</em> maioria.</li>
+                <li><strong>Patente:</strong> aprovado sobe de patente no fechamento (ex.: Bolsista → Auxiliar).</li>
+            </ul>
+        </div>
+    </main>
+
+    <script>
+        const rawResults = <%- safeJson(results || []) %>;
+
+        function updateTable(evaluatorId) {
+            const isGlobal = evaluatorId === 'global';
+            const notice = document.getElementById('legacyScoresNotice');
+            if (notice) {
+                notice.hidden = isGlobal || !rawResults.some(result => {
+                    const evaluation = result.individual_evaluations?.[evaluatorId];
+                    return evaluation && !evaluation.enteredScores;
+                });
+            }
+            
+            // Mostrar ou ocultar colunas de aprovação/reprovação
+            const colsToHide = document.querySelectorAll('.col-aprov, .col-reprov, .col-pending');
+            colsToHide.forEach(el => {
+                el.style.display = isGlobal ? '' : 'none';
+            });
+
+            // Atualizar os valores da tabela
+            const rows = document.querySelectorAll('#resultsTableBody tr[data-index]');
+            rows.forEach((row, idx) => {
+                const result = rawResults[idx];
+                if (!result) return;
+
+                const evalData = result.individual_evaluations ? result.individual_evaluations[evaluatorId] : null;
+                const isAutoReproved = result.status === 'Presença insuficiente';
+                const data = isGlobal ? (result.averages || {}) : (evalData?.enteredScores ?? evalData?.scores ?? {});
+                const missing = isGlobal ? '-' : '—';
+                const hasGrades = Object.keys(data).length > 0;
+                const finalNote = isGlobal ? result.final_note : (hasGrades ? evalData?.finalNote ?? missing : missing);
+                const displayStatus = isGlobal || isAutoReproved ? result.status
+                    : !hasGrades ? 'Sem notas lançadas'
+                    : evalData.isApproved === null ? 'Ficha incompleta'
+                    : evalData.isApproved ? 'Aprovado' : 'Reprovado';
+
+                const getVal = (key) => {
+                    // Para o peso2, verificamos deslocamento ou floreio
+                    if (key === 'peso2') {
+                        return data.deslocamento_cavalheiro || data.floreio_dama || missing;
+                    }
+                    return data[key] || missing;
+                };
+
+                row.querySelector('[data-crit="presenca_auxilios"]').textContent = getVal('presenca_auxilios');
+                row.querySelector('[data-crit="comprometimento_eventos"]').textContent = getVal('comprometimento_eventos');
+                row.querySelector('[data-crit="peso2"]').textContent = getVal('peso2');
+                row.querySelector('[data-crit="abraco_postura"]').textContent = getVal('abraco_postura');
+                row.querySelector('[data-crit="equilibrio"]').textContent = getVal('equilibrio');
+                row.querySelector('[data-crit="passos"]').textContent = getVal('passos');
+                row.querySelector('[data-crit="ritmo"]').textContent = getVal('ritmo');
+                row.querySelector('[data-crit="corpo_ritmo"]').textContent = getVal('corpo_ritmo');
+                row.querySelector('[data-crit="conducao"]').textContent = getVal('conducao');
+                row.querySelector('[data-crit="musicalidade"]').textContent = getVal('musicalidade');
+
+                const finalNoteCell = row.querySelector('.final-note');
+                finalNoteCell.textContent = finalNote;
+                finalNoteCell.className = 'final-note';
+                if (typeof finalNote === 'number') finalNoteCell.classList.add(finalNote >= 7 ? 'nota-alta' : 'nota-baixa');
+
+                row.querySelector('.status-cell strong').textContent = displayStatus;
+            });
+        }
+
+        // Auto-refresh a cada 15 segundos (apenas para resultados em tempo real, não para histórico)
+        <% if (!isHistorical) { %>
+        setInterval(() => {
+            if (!document.hidden) {
+                location.reload();
+            }
+        }, 15000);
+        <% } %>
+    </script>
+    <script>
+    (function () {
+        const input = document.getElementById('candidateSearch');
+        const tbody = document.getElementById('resultsTableBody');
+        if (!input || !tbody) return;
+
+        function normalize(text) {
+            return String(text || '')
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .toLowerCase()
+                .trim();
+        }
+
+        function filterRows() {
+            const q = normalize(input.value);
+            const rows = tbody.querySelectorAll('tr[data-index]');
+
+            rows.forEach(row => {
+                const nameCell = row.querySelector('[data-candidate-name]');
+                const name = normalize(nameCell ? nameCell.textContent : '');
+                const match = !q || name.includes(q);
+                row.classList.toggle('search-hidden', !match);
+            });
+        }
+
+        input.addEventListener('input', filterRows);
+        input.addEventListener('search', filterRows); // limpar no "x" do input type=search
+    })();
+    </script>
+    <script>
+    (function () {
+        const btn = document.getElementById('rulesHelpBtn');
+        const pop = document.getElementById('rulesPopover');
+        const closeBtn = document.getElementById('rulesHelpClose');
+        if (!btn || !pop) return;
+
+        function placePopover() {
+            const rect = btn.getBoundingClientRect();
+            const gap = 8;
+            let top = rect.bottom + gap;
+            let left = rect.left + rect.width / 2 - pop.offsetWidth / 2;
+
+            // Mantém dentro da viewport
+            left = Math.max(12, Math.min(left, window.innerWidth - pop.offsetWidth - 12));
+            if (top + pop.offsetHeight > window.innerHeight - 12) {
+                top = rect.top - pop.offsetHeight - gap;
+            }
+            pop.style.top = top + 'px';
+            pop.style.left = left + 'px';
+        }
+
+        function open() {
+            pop.hidden = false;
+            btn.setAttribute('aria-expanded', 'true');
+            placePopover();
+        }
+
+        function close() {
+            pop.hidden = true;
+            btn.setAttribute('aria-expanded', 'false');
+        }
+
+        function toggle() {
+            if (pop.hidden) open();
+            else close();
+        }
+
+        btn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            toggle();
+        });
+
+        if (closeBtn) closeBtn.addEventListener('click', close);
+
+        document.addEventListener('click', function (e) {
+            if (!pop.hidden && !pop.contains(e.target) && e.target !== btn) {
+                close();
+            }
+        });
+
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') close();
+        });
+
+        window.addEventListener('resize', function () {
+            if (!pop.hidden) placePopover();
+        });
+    })();
+    </script>
+    <script src="/theme.js?v=2"></script>
+    <script src="/back.js?v=2"></script>
+</body>
+</html>

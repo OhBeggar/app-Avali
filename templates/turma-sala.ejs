@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sala da Turma | <%= turma.name %></title>
+    <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('fenix-theme');
+        if (!t && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+          t = 'dark';
+        }
+        if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+      } catch (e) {}
+    })();
+    </script>
+    <link rel="stylesheet" href="/assets/fonts/fonts.css?v=1">
+    <link rel="stylesheet" href="/theme.css?v=4">
+    <link rel="stylesheet" href="/home.css?v=8">
+    <link rel="stylesheet" href="/turmas.css?v=1">
+    <link rel="stylesheet" href="/adm.css?v=14">
+    <link rel="icon" href="/assets/marca/fenix-new.png" type="image/png">
+    <link rel="stylesheet" href="/fenix-app.css?v=5">
+  <link rel="stylesheet" href="/fenix-controls.css?v=1">
+  <link rel="stylesheet" href="/room-attendance.css?v=1">
+  <%- include('partials/scrollbars') %>
+</head>
+<body class="admin-body">
+    <main class="admin-shell">
+        <header class="admin-header">
+            <div style="display:flex; gap:16px; align-items:center;">
+                <img src="/assets/marca/fenix-app.png?v=2" alt="Icon" style="height: 40px; width: auto;">
+                <div>
+                    <span class="eyebrow">Sala da Turma</span>
+                    <h1><%= turma.name %></h1>
+                    <p style="color: var(--muted); margin: 8px 0 0;">
+                        Professor: <%= evaluatorName %> | Responsável: <%= turma.teacher_name || 'Não definido' %>
+                    </p>
+                </div>
+            </div>
+            <div style="display:flex; align-items:center; gap:12px;">
+                <a href="/turmas/<%= encodeURIComponent(evaluatorName) %>" class="ghost-link nav-action back fenix-back">Voltar</a>
+                <form action="/teacher/logout" method="POST" style="margin:0;">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <button type="submit" class="ghost-link fenix-logout"><span>Sair</span></button>
+                </form>
+            </div>
+        </header>
+
+        <!-- Banner SSE: mostra quando uma sessão de avaliação estiver disponível (não entra automaticamente) -->
+        <div id="sse-banner" style="display:none; background: var(--warning-light, #fef3c7); border: 1px solid var(--warning, #d97706); color: var(--ink); padding: 12px; margin: 12px 0; border-radius:8px;">
+            <strong style="color: var(--ink);">Avaliação disponível</strong>
+            <small style="display:block; margin-top:6px; color:var(--muted);">Volte à seleção de turmas e informe o PIN compartilhado pelo admin.</small>
+        </div>
+
+        <% if (message && (typeof messageType === 'undefined' || messageType !== 'success')) { %>
+            <div class="message error"><%= message %></div>
+        <% } %>
+
+        <details class="panel admin-accordion room-attendance" open>
+            <summary class="accordion-summary">
+                <div>
+                    <h2>Presença da turma</h2>
+                    <p class="panel-copy">São necessários 80% de presença para participar da audição.</p>
+                </div>
+                <span class="room-attendance-toggle" aria-hidden="true"></span>
+            </summary>
+            <div class="accordion-content room-attendance-content">
+            <% if (candidates.length) { %>
+                <div class="room-attendance-tools">
+                    <label>Buscar aluno<input type="search" placeholder="Digite o nome" data-attendance-search></label>
+                    <p data-attendance-count role="status"><%= candidates.length %> <%= candidates.length === 1 ? 'aluno' : 'alunos' %></p>
+                </div>
+                <p class="room-attendance-empty" data-attendance-empty hidden>Nenhum aluno corresponde à busca.</p>
+            <% } else { %>
+                <p class="room-attendance-empty">Esta turma ainda não tem alunos vinculados.</p>
+            <% } %>
+
+            <% if (canManageAttendance) { %>
+                <form action="/turmas/<%= encodeURIComponent(evaluatorName) %>/<%= turma.id %>/aulas" method="POST" style="margin-top:16px;">
+                    <label style="max-width:220px; display:block; margin-bottom:16px;">
+                        Total de aulas no período
+                        <input type="text" inputmode="numeric" maxlength="4" name="total_aulas" value="<%= turma.total_aulas || 0 %>">
+                    </label>
+
+                    <% if (candidates.length) { %>
+                    <div class="attendance-table-wrap" data-attendance-list>
+                        <table class="attendance-table">
+                            <thead>
+                                <tr>
+                                    <th>Aluno</th>
+                                    <th>Aulas presentes</th>
+                                    <th>Percentual</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <% candidates.forEach(c => {
+                                    const summary = attendanceSummary[c.id];
+                                    const percentage = summary && typeof summary.percentage === 'number' ? summary.percentage : null;
+                                    const statusClass = percentage === null || (summary.source === 'manual' && percentage === 0) ? 'neutral' : (percentage >= 80 ? 'present' : 'absent');
+                                %>
+                                    <tr data-attendance-name="<%= c.name %>">
+                                        <th scope="row"><strong><%= c.name %></strong><% if (c.status) { %><small class="room-student-role"><%= c.status %></small><% } %></th>
+                                        <td>
+                                            <input type="text" inputmode="numeric" maxlength="4" aria-label="Aulas presentes de <%= c.name %>" name="aulas_<%= c.id %>" value="<%= c.aulas_presentes || 0 %>">
+                                        </td>
+                                        <td><span class="status-chip <%= statusClass %>"><%= summary ? summary.label : '0%' %></span></td>
+                                    </tr>
+                                <% }) %>
+                            </tbody>
+                        </table>
+                    </div>
+                    <% } %>
+                    <button type="submit" style="margin-top:16px;">Salvar presença</button>
+                </form>
+            <% } else if (candidates.length) { %>
+                <ul class="room-student-list" aria-label="Alunos da turma" data-attendance-list>
+                    <% candidates.forEach(c => {
+                        const summary = attendanceSummary[c.id];
+                        const percentage = summary?.percentage;
+                        const statusClass = percentage == null || (summary.source === 'manual' && percentage === 0) ? 'neutral' : (percentage >= 80 ? 'present' : 'absent');
+                    %>
+                        <li class="room-student" data-attendance-name="<%= c.name %>">
+                            <div>
+                                <strong><%= c.name %></strong>
+                                <% if (c.status) { %><small class="room-student-role"><%= c.status %></small><% } %>
+                            </div>
+                            <div class="room-student-presence">
+                                <span class="status-chip <%= statusClass %>"><%= summary?.label || c.presence || '0%' %></span>
+                                <small><%= summary?.source === 'attendance' ? `${summary.present} de ${summary.total} aulas` : (percentage ? 'Percentual informado' : 'Sem total de aulas') %></small>
+                            </div>
+                        </li>
+                    <% }) %>
+                </ul>
+            <% } %>
+            </div>
+        </details>
+
+        <% if (canManageAttendance) { %>
+        <details class="panel admin-accordion" style="margin-top: 16px;">
+            <summary class="accordion-summary">
+                <div>
+                    <h2>Ritmos Avaliados</h2>
+                    <p class="panel-copy">Defina quais ritmos serão avaliados nesta turma. Ex: 1.Forró - 2.Bolero - 3.Zouk</p>
+                </div>
+                <span class="accordion-indicator">Expandir</span>
+            </summary>
+            <div class="accordion-content">
+                <form action="/turmas/<%= encodeURIComponent(evaluatorName) %>/<%= turma.id %>/ritmos" method="POST" style="margin-top:16px;">
+                    <label style="display:block; margin-bottom:16px;">
+                        Ritmos da Audição
+                        <input type="text" name="ritmosAvaliados" value="<%= turma.ritmos_avaliados || '' %>" placeholder="Ex: 1.Forró - 2.Bolero - 3.Zouk">
+                    </label>
+                    <button type="submit" style="margin-top:8px;">Salvar ritmos</button>
+                </form>
+            </div>
+        </details>
+        <% } else if (turma.ritmos_avaliados) { %>
+        <div class="panel" style="margin-top: 16px;">
+            <h2>Ritmos Avaliados</h2>
+            <p class="panel-copy" style="margin-top: 4px;">Ritmos avaliados nesta turma:</p>
+            <p style="margin-top: 8px; font-size: 1rem; font-weight: 600; color: var(--ink);"><%= turma.ritmos_avaliados %></p>
+        </div>
+        <% } %>
+    </main>
+
+
+    <script>
+        (function(){
+            const turmaId = <%= JSON.stringify(turma.id) %>;
+            const banner = document.getElementById('sse-banner');
+
+            function showBanner() {
+                banner.style.display = 'block';
+            }
+
+            function hideBanner() {
+                banner.style.display = 'none';
+            }
+
+            if (window.EventSource) {
+                try {
+                    const es = new EventSource('/events');
+                    es.onmessage = (e) => {
+                        try {
+                            const payload = JSON.parse(e.data);
+                            if (!payload) return;
+                            if (payload.event === 'session_started' && Number(payload.turmaId) === Number(turmaId)) {
+                                showBanner();
+                            }
+                            if (payload.event === 'session_closed' && Number(payload.turmaId) === Number(turmaId)) {
+                                hideBanner();
+                            }
+                            if (payload.event === 'session_ended') {
+                                // sessão global encerrada: esconde o banner
+                                hideBanner();
+                            }
+                            if (payload.event === 'connected') {
+                                // opcional: could request current state
+                            }
+                        } catch (err) { console.error('SSE parse', err); }
+                    };
+                    es.onerror = (err) => {
+                        // fallback: keep banner hidden on errors
+                        // console.warn('EventSource error', err);
+                    };
+                } catch (e) {
+                    console.error('EventSource not available', e);
+                }
+            }
+        })();
+    </script>
+
+    <script src="/transitions.js"></script>
+    <script src="/toast.js"></script>
+    <% if (message && typeof messageType !== 'undefined' && messageType === 'success') { %>
+        <div id="room-success-notice" data-message="<%= message %>" hidden></div>
+        <script>
+            const roomNotice = document.getElementById('room-success-notice');
+            window.showToast?.(roomNotice.dataset.message, 'success');
+            const roomUrl = new URL(location.href);
+            roomUrl.searchParams.delete('type');
+            roomUrl.searchParams.delete('message');
+            history.replaceState(history.state, '', roomUrl);
+        </script>
+    <% } %>
+    <script>
+        document.querySelectorAll('form[method="POST"], form[method="post"]').forEach((form) => {
+            if (form.querySelector('input[name="_csrf"]')) return;
+            const input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = '_csrf';
+            input.value = <%- JSON.stringify(csrfToken) %>;
+            form.prepend(input);
+        });
+    </script>
+    <script src="/theme.js?v=2"></script>
+    <script src="/back.js?v=2"></script>
+    <script type="module">
+        import { mountAttendanceSearch } from '/room-attendance.mjs?v=1';
+        mountAttendanceSearch(document.querySelector('.room-attendance-content'));
+    </script>
+</body>
+</html>

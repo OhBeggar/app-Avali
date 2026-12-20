@@ -1,0 +1,41 @@
+.env
+.env.*
+!.env.example
+
+node_modules/
+__pycache__/
+.playwright-mcp/
+.agents
+
+evaluations.db
+evaluations.db-*
+/dados/galeria/
+*.sqlite
+*.sqlite3
+
+logs/
+*.log
+
+attendance-history-improved.png
+qa-history-result.png
+*.pdf
+*.txt
+
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Runtime e estado local do PM2
+.runtime/
+.pm2/
+
+# Interfaces compiladas pelo Vite
+/static/app-svelte/
+/static/evaluation-svelte/
+/static/audicao-offline/assets/
+
+# Saidas locais de teste e material de rascunho
+/output/
+/_preview/
+/site/.tools/
+/.codex-attachments/

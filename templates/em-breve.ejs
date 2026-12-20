@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, follow">
+    <title>Em breve — Centro de Danças Fênix</title>
+    <meta name="description" content="Novas funções do sistema de avaliação do Centro de Danças Fênix.">
+    <meta name="theme-color" content="#120C0C">
+    <link rel="icon" href="/assets/marca/fenix-new.png" type="image/png">
+    <link rel="stylesheet" href="/assets/fonts/fonts.css?v=1">
+    <link rel="stylesheet" href="/fenix.css?v=1">
+    <style>
+        /* ---------------------------------------------------------------
+           Página "Em breve" — mesma direção visual da landing.
+           --------------------------------------------------------------- */
+        body.breve {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background:
+                radial-gradient(110% 80% at 50% -18%, rgba(250, 145, 157, .20) 0%, rgba(250, 145, 157, .05) 42%, transparent 68%),
+                radial-gradient(70% 55% at 88% 22%, rgba(216, 166, 121, .14) 0%, transparent 62%),
+                linear-gradient(180deg, #120C0C 0%, #1D1214 48%, #120C0C 100%);
+        }
+        .breve-main {
+            flex: 1;
+            display: grid;
+            place-items: center;
+            padding: 9rem 0 5rem;
+        }
+        .breve-card {
+            position: relative;
+            width: min(100% - 3rem, 880px);
+            padding: 4rem 3.4rem 3.4rem;
+            text-align: center;
+            background: linear-gradient(140deg, rgba(255, 255, 255, .035), rgba(255, 255, 255, .012));
+            border: 1px solid var(--line);
+            overflow: hidden;
+        }
+        .breve-card::before {
+            content: "";
+            position: absolute;
+            inset: 0 0 auto 0;
+            height: 2px;
+            background: linear-gradient(90deg, var(--rose), var(--coral), var(--gold));
+        }
+        .breve-card .kicker { margin-bottom: 1.4rem; }
+        .breve-card h1 {
+            font-size: clamp(3rem, 8vw, 5.2rem);
+            margin-bottom: 1.2rem;
+        }
+        .breve-card h1 em {
+            font-family: var(--font-script);
+            font-style: normal;
+            background: linear-gradient(100deg, var(--rose) 0%, var(--coral) 50%, var(--gold-soft) 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        .breve-card .section-lead { margin-inline: auto; }
+        .breve-art {
+            margin: 2.8rem auto 2.4rem;
+            max-width: 430px;
+        }
+        .breve-art svg { width: 100%; height: auto; display: block; }
+        /* O SVG de origem tem um retangulo de fundo branco; no tema escuro ele vira transparente. */
+        .breve-art #BACKGROUND rect { fill: transparent; }
+        .breve-actions {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            gap: 1.1rem 1.6rem;
+            margin-top: 2.4rem;
+        }
+        .breve-back {
+            display: inline-flex;
+            align-items: center;
+            gap: .6rem;
+            margin-top: 2.6rem;
+            font-size: .72rem;
+            letter-spacing: .22em;
+            text-transform: uppercase;
+            color: var(--bone-faint);
+            transition: color .4s var(--ease);
+        }
+        .breve-back:hover { color: var(--coral); }
+        .breve-note {
+            margin: 2.8rem 0 0;
+            padding-top: 1.6rem;
+            border-top: 1px solid var(--line-soft);
+            font-size: .72rem;
+            letter-spacing: .18em;
+            text-transform: uppercase;
+            color: var(--bone-faint);
+        }
+        @media (max-width: 720px) {
+            .breve-card { padding: 3rem 1.6rem 2.6rem; }
+            .breve-actions .btn { width: 100%; justify-content: center; }
+        }
+    </style>
+  <link rel="stylesheet" href="/fenix-controls.css?v=1">
+  <%- include('partials/scrollbars') %>
+</head>
+<body class="breve">
+
+<header class="topnav is-stuck">
+    <div class="nav-inner">
+        <a class="brand" href="/">
+            <img src="/assets/marca/fenix-app.png?v=2" alt="" width="38" height="38" class="brand-mark">
+            <span class="brand-text">
+                <span class="brand-script">Fênix</span>
+                <span class="brand-sub">Dança de Salão</span>
+            </span>
+        </a>
+        <a class="btn btn-ghost fenix-back" href="/" style="padding:.6rem 1.2rem;font-size:.7rem;">Voltar ao início</a>
+    </div>
+</header>
+
+<main class="breve-main">
+    <div class="breve-card reveal">
+        <p class="kicker">Área em construção</p>
+        <h1>Em <em>breve</em></h1>
+        <p class="section-lead">
+            Novas funções do sistema de avaliação do Fênix — a trilha de talentos — serão
+            publicadas aqui. Enquanto isso, a escola continua ensaiando no salão.
+        </p>
+
+        <div class="breve-art" role="img" aria-label="Ilustração de uma obra em construção">
+            <%- svg %>
+        </div>
+
+        <div class="breve-actions">
+            <a class="btn btn-primary" href="/avaliacao">Acessar as salas</a>
+            <a class="btn btn-ghost" href="/admin/login">Painel administrativo</a>
+            <a class="btn btn-quiet" href="https://www.instagram.com/centrodedancasfenix/" target="_blank" rel="noopener">Instagram</a>
+        </div>
+
+        <p class="breve-note">Centro de Danças Fênix · Dança de Salão · Rio Branco — AC</p>
+    </div>
+</main>
+
+<footer class="landing-footer">
+    <div class="wrap footer-bottom" style="border-top:0;">
+        <span>© <span id="year"></span> Centro de Danças Fênix</span>
+        <a class="breve-back fenix-back" href="/">← Voltar ao início</a>
+    </div>
+</footer>
+
+<script>
+    document.getElementById('year').textContent = new Date().getFullYear();
+</script>
+</body>
+</html>
